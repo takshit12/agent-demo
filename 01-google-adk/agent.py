@@ -16,6 +16,7 @@ import asyncio
 import os
 
 from google.adk.agents import LlmAgent
+# Note: SequentialAgent is deprecated in ADK 2.x (-> graph-based `Workflow`) but still works.
 from google.adk.agents.sequential_agent import SequentialAgent
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService

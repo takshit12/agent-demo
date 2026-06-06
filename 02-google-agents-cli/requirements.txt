@@ -1,0 +1,4 @@
+google-agents-cli>=0.3
+google-adk>=2,<3
+google-genai>=2
+python-dotenv>=1

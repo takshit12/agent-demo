@@ -12,12 +12,19 @@ venv/
 .ipynb_checkpoints/
 **/.ipynb_checkpoints/
 
-# LangGraph / local stores
+# LangGraph / local stores / Agno SQLite
 .langgraph_api/
 *.sqlite
 *.sqlite3
+*.db
+**/tmp/
 
 # OS / editors
 .DS_Store
 .idea/
 .vscode/
+
+# Local agent / coding-agent tooling (not part of the shared workshop repo)
+.claude/
+.agents/
+skills-lock.json

@@ -62,14 +62,17 @@ agent = create_deep_agent(
     model="openai:gpt-4o-mini",
     memory=["/memories/AGENTS.md"],
     backend=lambda rt: CompositeBackend(
-        default=StateBackend(rt),
-        routes={"/memories/": StoreBackend(rt, namespace=lambda rt: ("my-agent",))},
+        default=StateBackend(),  # 0.6.8+: do NOT pass `rt` (deprecated, removed in 0.7.0)
+        routes={"/memories/": StoreBackend(namespace=lambda rt: ("my-agent",))},
     ),
     store=store,
 )
 ```
 
 Per-user scoping: `namespace=lambda rt: (rt.server_info.user.identity,)`.
+Note: passing `rt` to `StateBackend(rt)`/`StoreBackend(rt, ...)` is deprecated in deepagents
+0.6.8 (removed in 0.7.0) — construct them with no positional runtime; they read state/store
+via `get_config()`/`get_store()` at runtime.
 
 ## Deep Agents vs Claude Agent SDK (verbatim, drafted 2026-04-16)
 

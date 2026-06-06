@@ -28,5 +28,9 @@ fleet-deepagents-export>=0.0.1   # load_agent_components, StaticSkillsLoader (Py
 openai>=1.0                  # raw OpenAI client for the wrap_openai demo
 python-dotenv>=1.0           # load_dotenv() for .env handling
 
-# --- Agno (Segment 5 visual-builder export read-only demo) ---
-agno>=1.0                    # Agent OS SDK (latest 2.x); only the generated code is read, not run
+# --- Agno (05-agno: runnable Agent OS demo) ---
+agno>=1.0                    # Agent OS SDK (latest 2.x)
+sqlalchemy>=2.0              # backs Agno's SqliteDb (session storage)
+
+# --- Notebook extra (optional: clean progress bars during evals) ---
+ipywidgets>=8.0

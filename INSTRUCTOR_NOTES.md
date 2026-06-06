@@ -2,11 +2,24 @@
 
 Private cheat sheet. Not for attendees. Total content time: 155 min + 15 min break = ~2h50m.
 
-> **Pre-flight (do before the room fills):** run Cell 1 + Cell 2, then run one cell in
-> each of Segments 2, 3, 4, 6 so packages are warm and traces already exist in the
-> `agents-workshop` LangSmith project. Have the LangSmith UI logged in on the big screen.
-> Keep [`references/`](references/) open in a tab — it's the verified, offline API ground
-> truth if Wi-Fi is flaky or someone asks "is that API real?"
+> **This repo is per-framework folders** (`01-google-adk` … `06-langsmith`), each a standalone,
+> runnable agent. The all-in-one notebook is parked in [`notebooks/`](notebooks/) as an optional
+> bonus. Segment N below maps to folder `0N`.
+>
+> **Pre-flight (do before the room fills):**
+> ```bash
+> source .venv/bin/activate          # Python 3.11 venv, all deps installed
+> python 01-google-adk/agent.py      # warm each folder: packages cached + traces created
+> python 03-langgraph/agent.py
+> python 04-deepagents/agent.py
+> python 05-agno/agent.py
+> python 06-langsmith/trace_demo.py
+> ```
+> Have the LangSmith UI logged in on the big screen (project `agents-workshop`). Keep
+> [`references/`](references/) open — verified, offline API notes if Wi-Fi is flaky.
+>
+> **Everything below was executed end-to-end on 2026-06-07 and verified to run.** Models are
+> `gpt-4o-mini` (OpenAI) and `gemini-flash-latest` (Google) — small/cheap by design.
 
 ---
 
