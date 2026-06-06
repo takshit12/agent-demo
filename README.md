@@ -8,7 +8,7 @@ instrument, evaluate, and monitor everything with **LangSmith**.
 
 - **Python 3.11+**
 - **uv** (recommended) or **pip** — [install uv](https://docs.astral.sh/uv/getting-started/installation/)
-- Jupyter (installed via `requirements.txt`, or `pip install notebook`)
+- Jupyter — `pip install jupyterlab ipykernel` (the Setup step below installs it)
 - Three API keys:
 
   | Key | Used by | Where to get it |
@@ -27,10 +27,12 @@ instrument, evaluate, and monitor everything with **LangSmith**.
 python -m venv .venv && source .venv/bin/activate     # macOS / Linux
 # (Windows: use WSL 2 — google-agents-cli does not officially support native Windows)
 
-# 2. Install dependencies
-pip install -r requirements.txt
-# or, with uv:
-# uv venv && source .venv/bin/activate && uv pip install -r requirements.txt
+# 2. Install dependencies (+ Jupyter)
+pip install -r requirements.txt jupyterlab ipykernel
+# or, with uv (what this repo was verified with — resolves cleanly on Python 3.11):
+# uv venv --python 3.11 .venv && source .venv/bin/activate
+# uv pip install -r requirements.txt jupyterlab ipykernel
+# python -m ipykernel install --user --name agents-workshop --display-name "Python (agents-workshop)"
 
 # 3. Provide your API keys: copy the template and fill it in
 cp .env.example .env
