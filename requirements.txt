@@ -1,0 +1,32 @@
+# Building AI Agents — 3-Hour Workshop
+# All packages verified against PyPI (June 2026). Use >= pinning.
+# Latest versions at authoring time are shown in comments for reference.
+
+# --- LangChain / LangGraph core ---
+langchain>=0.3               # meta pkg: langchain.agents.create_agent, langchain.tools (latest 1.x)
+langchain-core>=0.3          # @tool, messages (latest 1.4.x)
+langgraph>=0.3               # StateGraph, checkpointers (latest 1.2.x)
+langgraph-prebuilt>=0.3      # create_react_agent / ToolNode (latest 1.1.x)
+langchain-openai>=0.3        # ChatOpenAI / init_chat_model OpenAI provider (latest 1.2.x)
+
+# --- Deep Agents (LangChain) ---
+deepagents>=0.1              # create_deep_agent + harness (latest 0.6.x)
+
+# --- LangSmith (tracing, datasets, evals) ---
+langsmith>=0.2               # traceable, wrap_openai, Client.evaluate (latest 0.8.x)
+
+# --- Google ADK + Agents CLI ---
+google-adk>=0.1              # LlmAgent, SequentialAgent, Runner (latest 2.x — breaking release)
+google-agents-cli>=0.1       # ADK lifecycle CLI + coding-agent skills (latest 0.3.x)
+google-genai>=0.1            # Gemini client used by ADK (latest 2.x)
+
+# --- Fleet export runtime (LangSmith Fleet -> code) ---
+# NOTE: latest on PyPI is 0.0.1 — a ">=0.1" pin installs NOTHING. Keep >=0.0.1.
+fleet-deepagents-export>=0.0.1   # load_agent_components, StaticSkillsLoader (PyPI latest 0.0.1)
+
+# --- LLM providers / utilities ---
+openai>=1.0                  # raw OpenAI client for the wrap_openai demo
+python-dotenv>=1.0           # load_dotenv() for .env handling
+
+# --- Agno (Segment 5 visual-builder export read-only demo) ---
+agno>=1.0                    # Agent OS SDK (latest 2.x); only the generated code is read, not run

@@ -1,0 +1,5 @@
+# Deploy manifest read by deepagents-cli (`deepagents deploy`).
+# Verified schema: an [agent] table with a name and a provider:model string.
+[agent]
+name = "email-drafter-agent"
+model = "openai:gpt-4o-mini"
