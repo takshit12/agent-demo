@@ -1,0 +1,143 @@
+{
+  "eval_set_id": "eval_set_1",
+  "name": "eval_set_1",
+  "eval_cases": [
+    {
+      "eval_id": "hi",
+      "conversation": [
+        {
+          "invocation_id": "e-b115559c-16a3-4f66-b087-b610590d9c24",
+          "user_content": {
+            "parts": [
+              {
+                "text": "hi"
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "text": "Hello! How can I help you today?",
+                "thought_signature": "Er4BCrsBAQw51seso6hJM0bRf8nDGZiLYlFrFHGhKx6qdMRCZa3hafbBGJiVVQkeVgNteAcYtjuZ7n0CACPxdRozrSbybggQR-hg7h960VW_JgP4wa0LnM8W0f739LFpXB9tC4SbQe31Mi55O3NvB7rQuwnLIWFVDTsRFF62m3K6xKa8-2uJOOCvymhc-Lg-FOAKxz1HqP4hjterEtq46j9-cHuEJMusMJRgZtcIsQvxiEYOglETIiEHc2ZHzW3arA=="
+              }
+            ],
+            "role": "model"
+          },
+          "intermediate_data": {},
+          "creation_timestamp": 1780821579.940136
+        },
+        {
+          "invocation_id": "e-d9f803cd-5c92-4815-8003-71fbfe55c6c3",
+          "user_content": {
+            "parts": [
+              {
+                "text": "tell me the weather today"
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "text": "Which city or location would you like to know the weather for?",
+                "thought_signature": "EuYJCuMJAQw51sdbgfRjS1KFbsP5Gy6eNctyVfw1bb-V-5_eofSBC1U6-263dIGahEon3KCp191s0PNnpnq6zs89ngJeUQhDSpjXoq1cz6LeD3Rb4lcrLpeLPfyGjVw7J0_ntlwDHeL8pRtBwBv3WnUVasgBcKw6nW8_O90Jr7eivXNuVStTInkn3G_q22JDp5yzA8g4xveMXX3t84nuttX1QJcs9vz_ETmdUBdg-dxBe3rx8JMop5NNhCpQLHo81bfeaiBNZjU-gdC61eJ2IUWG5AAA6Ia2SVfvFok025-bKPmmkJGrjlWB3z8-3xZFhhY1UfPtN8d-WE6TUQ-bGKkWysAbrcj0GKSXZp9c6u2knSbYbpVyq9AEZ-5f-I6h55NLSn060wcz-Y7BeGiNb5sIg6MOUz9kK9huNAB8pdvWO0NDMgxKWoWW6a8nzpdjAbNiSs6q68AqDUJ1QWuiClHTbrneioNcnR9VD0eQkde3VMoPjkP5m3-dmZxGgAMhIe83-Ii3myKZvgr2m_gS-LGDV75qjELb5a4vH_G7F5JOHPyoVadDctGDpMZA8KoMV0fDsTaFyGruaWFLGytC_cl8TD4CQwN4NRGgzttRfM1OPqze25J-EXmEsKu6gcNz02PsZ9J486oCnLz6z16CbrF5scmVZFeqxA5MRZ-DuWw8ErLhfN3NLERWF7qjhPFsaErOYfNoRxF4BkCdjuiwfp1HkWCnlhmX2xPGbovCEeFmkYOJ9nZAHRMl7j-3ykx2SZ98ayxSkGBGB416kiaF80GJ_bTLWsA5BtFZqgQNRNMflApVzMBY3M-Sn8lxoygpMeQ4zKtpssglyzaroCHcQd_2tXe7d_gfMdPFILSU5YEn4ICiREfAWw0Fnziytv89vQN9vLWZVXbErVaMYk4cFApKoo-tzlChuIf-BKlfuneXYLdlj8Jj1LOlR0wmvJkRbkTJR_LEd1Q_o-z_xlr_VybvCq8Bc_EBMGDPXmPAy6-jy1OEGX3lTTOGuEsLJSr_BvqvhN0qjd2BPWaeNWWyaEoRcMav5DD2H9fTnJW9Wwv38v3ZuqPbthjcqdDtpFhiFABIH3d7mzPG97KY3LTMvzFgEaFPJ9JKZjRZ6HH8b6zI2h3UykuceOlHhYFchoiKehEu1PnNTd9xroaPYVYfbDkbSCSJVt51KPAGLnuuI3BIfjpUfs921L_YmDuqVj8Hm7ms3ivpVLJ5dGC45ul_fjV99kvT5rZvA7e-JZ6rOm9QHOHQZ8OnCWiPWDjEdo3l0GrPS0on_T83vN1gqW9MbIF8FcqbI-GiyqxI3ouJp66nB_sCGNoDPiPpDr5BUmJW8FWK0UEkTT8hAAuVVmTpojLBYtuSXCIeY3mioAQzN5kr5jfTfI7VHqS26h-p5EO8zR33fpImb6r8UpQvtUcdqhkPHmNuEKFYRh4FZRUUCXpDrAq7VMDVj5WiBF_6jIO3wOqORczefxeEOiv7BdBHAVhtZgFda3qAHkD2CYMxgqdgHSHOR9TXSxCFQAoAu3fhcQunGmbfADmGvb_G7WyDzUe968Dm-CbYWaht7UkHaQJaQ2XXpNc9-AS_aWNcUMO4ymHN9vMJgBlM8slya8xNCxlnN5-JP0E-lOYpPAFqLOrkRctn9wksntN7cLR-aTrmTBGWU6nCTXRv"
+              }
+            ],
+            "role": "model"
+          },
+          "intermediate_data": {},
+          "creation_timestamp": 1780821588.362852
+        },
+        {
+          "invocation_id": "e-65aa5f18-09dc-48b4-92b9-61dc672adcc0",
+          "user_content": {
+            "parts": [
+              {
+                "text": "bangalore"
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "text": "The weather in Bangalore today is sunny and 90°F.",
+                "thought_signature": "ErkBCrYBAQw51sfYM1IuOoY7FOvcNmHswKLkuBsMi0Hlmg5NVQD_YSE1t7eY7_9OJu_r2XOi2JYY0A7nQdmk1JgoAkIIUWLIc-9HrFVjeawh5EHo5VcWQnc5Whx4CGS-9duvnXwkTZvDGyUWtNnmaC_rtTmf0LZtRgYA2b5gNcch1-7AMvDM4G0qbwBIeV5g0pP4L164B6kVWDFxaLqF1cRQb-txbNyLasVa4HioLt5hIhotaKlotDuRDD8="
+              }
+            ],
+            "role": "model"
+          },
+          "intermediate_data": {
+            "invocation_events": [
+              {
+                "author": "root_agent",
+                "content": {
+                  "parts": [
+                    {
+                      "function_call": {
+                        "id": "hb396coc",
+                        "args": {
+                          "query": "bangalore"
+                        },
+                        "name": "get_weather"
+                      },
+                      "thought_signature": "EpoBCpcBAQw51sfBsGkGKx22TFKmPxgc_ajEwDkQa_BU8QcxUVxsYVoqB4Nik9sAN6ajJH9VmPq9FML4jlDe8klCgochwD_tsUPwMaKmvS7t5Tl_Zjbz_XhQnMS--GUWVsl1lJrLz096UO0xJGfIh_NfgRtQ4Sth9cUSoL7Xgg4tje_tR9E6BBKGLlUU2Mx8dP8fwQOqrgkCAQn6sA=="
+                    }
+                  ],
+                  "role": "model"
+                }
+              },
+              {
+                "author": "root_agent",
+                "content": {
+                  "parts": [
+                    {
+                      "function_response": {
+                        "id": "hb396coc",
+                        "name": "get_weather",
+                        "response": {
+                          "result": "It's 90 degrees and sunny."
+                        }
+                      }
+                    }
+                  ],
+                  "role": "user"
+                }
+              }
+            ]
+          },
+          "creation_timestamp": 1780821594.4164531
+        },
+        {
+          "invocation_id": "e-4e1d1d57-1929-43d1-87de-ca61603acae2",
+          "user_content": {
+            "parts": [
+              {
+                "text": "really? tell me in celcius"
+              }
+            ],
+            "role": "user"
+          },
+          "final_response": {
+            "parts": [
+              {
+                "text": "90°F is approximately 32°C. So, it is about 32°C and sunny in Bangalore today.",
+                "thought_signature": "EuYDCuMDAQw51sdZ7VR74DWXtc2ElrKgUqf7SSC4M0fwS7GBsMUUBqzDnRKnjCg9jZWI6nXJPDnPQuP8IWpA9YepK8vqzspH-_del7MR7JmESFIuPFmAZ2CqpQT3T4oFhWq77c8boySjEdoA_icZBDQ_DSro_4uo2TePUEtE8BlaBnxWzhm_Osr92J0w8OV1UiMlTb1zXMsygAi3Re1_Gf2szhX95xA7K--_OPic7CV6FtM8DwsrNTvIw_R3UvhdLfXp0yYAc1TYiFO6l9Q7MqodTJrA6KwmeKP2xWuokEenN-n9umBWafcN7HP9KfxWzk7UJkbKwMHrAolo1lFUPSqkwhdM2ugkLEVD3sML-590v2R1kMVXEJoDeHcqD4_p8WoD4gSLgbd4QSDElIcNI5BKsZJVvaDRFJr8ZYlXjvQKXwl0GssjgcSTbScy9k7OSXVINyLhQL9gkyuRnh-zlFp7yLHA96f3RbkOUkbZosodu750Wr8Ysne5q6akEw5sSuG3tmIN4Tcfz-bv___Dkj2a371Rd5tpnM3n44D3fR8QqJROrRLzeDRTr80t0ZPJ-q05gD8-O30oZU-rVHr8OePH2ClkwZB7707ATR8bDMIL1QSUT6tKLYF4-aJCV7_V03Vc5VA5D75v"
+              }
+            ],
+            "role": "model"
+          },
+          "intermediate_data": {},
+          "creation_timestamp": 1780821606.336629
+        }
+      ],
+      "session_input": {
+        "app_name": "app",
+        "user_id": "user"
+      },
+      "creation_timestamp": 1780821634.4344802
+    }
+  ],
+  "creation_timestamp": 1780821626.7555041
+}

@@ -15,6 +15,10 @@ from __future__ import annotations
 import asyncio
 import os
 
+from dotenv import load_dotenv
+
+load_dotenv()  # read GOOGLE_API_KEY / GEMINI_API_KEY from the repo-root .env
+
 from google.adk.agents import LlmAgent
 # Note: SequentialAgent is deprecated in ADK 2.x (-> graph-based `Workflow`) but still works.
 from google.adk.agents.sequential_agent import SequentialAgent

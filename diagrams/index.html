@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building AI Agents — How It All Works</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef1f5;color:#16202c;
+       font-family:-apple-system,"Inter",system-ui,"Segoe UI",Roboto,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1000px;margin:0 auto;padding:40px 22px 70px}
+  .hero{padding:20px 6px 6px}
+  .hero h1{font-size:42px;font-weight:800;letter-spacing:-.8px;margin:0 0 10px}
+  .hero h1 .dot{color:#4a9eed}
+  .hero p{font-size:17px;color:#586a7d;margin:0 0 18px;max-width:70ch;line-height:1.55}
+  .legend{display:flex;gap:20px;flex-wrap:wrap;margin:6px 0 4px}
+  .legend span{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;color:#3f5067;font-weight:600}
+  .legend i{width:13px;height:13px;border-radius:4px;display:inline-block}
+  .slide{background:#fff;border-radius:18px;
+         box-shadow:0 12px 36px rgba(20,30,45,.09),0 2px 8px rgba(20,30,45,.05);
+         padding:40px 46px 46px;margin:26px 0}
+  .slide h2{font-size:30px;font-weight:800;letter-spacing:-.5px;margin:0 0 6px;color:#16202c}
+  .slide h2 .n{color:#4a9eed;font-variant-numeric:tabular-nums}
+  .slide .lead{margin:0 0 24px;color:#5a6b7b;font-size:16px;line-height:1.55;max-width:78ch}
+  .fig svg{width:100%;height:auto;display:block}
+  footer{color:#7d8a98;font-size:14px;text-align:center;padding:18px}
+  /* SVG text classes */
+  text{font-family:-apple-system,"Inter",system-ui,sans-serif}
+  .t{fill:#eef4fa;font-weight:700}            /* card title (on dark) */
+  .m{font-family:"SF Mono",ui-monospace,Menlo,monospace;fill:#5aa6f2;font-weight:600} /* code/package */
+  .s{fill:#93a7bb}                            /* sub text (on dark) */
+  .lab{fill:#586a7d;font-weight:600}          /* label on white */
+  .cap{fill:#7a8a9b}                          /* small caption on white */
+  @page{size:980px 900px;margin:0}
+  @media print{
+    body{background:#fff}
+    .wrap{max-width:none;padding:0}
+    .slide{box-shadow:none;border:1px solid #e4e9ef;border-radius:0;margin:0;
+           page-break-after:always;break-after:page}
+    .hero{padding:30px}
+  }
+</style>
+</head>
+<body>
+
+<!-- shared SVG defs: one gradient + arrow markers, referenced by every diagram -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <linearGradient id="cardgrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f2c3b"/><stop offset="1" stop-color="#131c27"/>
+    </linearGradient>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="6.5" refY="3" orient="auto-start-reverse">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#8398ad"/></marker>
+    <marker id="ahb" markerWidth="9" markerHeight="9" refX="6.5" refY="3" orient="auto-start-reverse">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#4a9eed"/></marker>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+  <div class="hero">
+    <h1>Building AI Agents<span class="dot">.</span> How it all works</h1>
+    <p>Eight diagrams for the workshop — the agent loop every framework shares, what they
+       abstract away (tools &amp; memory), and how Google ADK, LangGraph, Deep Agents, Agno,
+       and LangSmith actually fit together.</p>
+    <div class="legend">
+      <span><i style="background:#4a9eed"></i>LangGraph</span>
+      <span><i style="background:#8b5cf6"></i>Deep Agents</span>
+      <span><i style="background:#22c55e"></i>Agno</span>
+      <span><i style="background:#f59e0b"></i>Google ADK</span>
+      <span><i style="background:#06b6d4"></i>LangSmith</span>
+    </div>
+  </div>
+
+  <!-- 1 · AGENT LOOP -->
+  <section class="slide">
+    <h2><span class="n">1</span> · The agent loop</h2>
+    <p class="lead">Strip away the branding and every agent is the same loop: the model reasons,
+       optionally calls a tool, sees the result, and reasons again — until it answers.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 430" role="img" aria-label="The ReAct agent loop">
+      <!-- top pipeline -->
+      <rect class="c" x="34" y="120" width="150" height="80" rx="14" fill="url(#cardgrad)" stroke="#365063" stroke-width="1.2"/>
+      <text class="t" x="109" y="153" text-anchor="middle" font-size="19">User</text>
+      <text class="s" x="109" y="176" text-anchor="middle" font-size="14">a request</text>
+
+      <rect x="252" y="110" width="226" height="100" rx="14" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.6"/>
+      <text class="t" x="365" y="146" text-anchor="middle" font-size="20">Reason</text>
+      <text class="s" x="365" y="170" text-anchor="middle" font-size="13.5">the model decides:</text>
+      <text class="s" x="365" y="189" text-anchor="middle" font-size="13.5">answer, or call a tool?</text>
+
+      <rect x="548" y="120" width="156" height="80" rx="14" fill="url(#cardgrad)" stroke="#f59e0b" stroke-width="1.3"/>
+      <text class="t" x="626" y="153" text-anchor="middle" font-size="19">Act</text>
+      <text class="s" x="626" y="176" text-anchor="middle" font-size="14">run the tool</text>
+
+      <rect x="744" y="120" width="140" height="80" rx="14" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.3"/>
+      <text class="t" x="814" y="153" text-anchor="middle" font-size="19">Observe</text>
+      <text class="s" x="814" y="176" text-anchor="middle" font-size="14">tool result</text>
+
+      <!-- final answer -->
+      <rect x="252" y="320" width="226" height="78" rx="14" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.4"/>
+      <text class="t" x="365" y="353" text-anchor="middle" font-size="19">Final answer</text>
+      <text class="s" x="365" y="376" text-anchor="middle" font-size="14">returned to the user</text>
+
+      <!-- arrows -->
+      <line x1="186" y1="160" x2="248" y2="160" stroke="#8398ad" stroke-width="2" marker-end="url(#ah)"/>
+      <line x1="480" y1="160" x2="544" y2="160" stroke="#8398ad" stroke-width="2" marker-end="url(#ah)"/>
+      <line x1="706" y1="160" x2="740" y2="160" stroke="#8398ad" stroke-width="2" marker-end="url(#ah)"/>
+
+      <!-- loop-back arc: Observe -> Reason -->
+      <path d="M 814 116 L 814 58 L 365 58 L 365 106" fill="none" stroke="#4a9eed" stroke-width="2.2" marker-end="url(#ahb)"/>
+      <text class="lab" x="590" y="48" text-anchor="middle" font-size="14.5" fill="#3f6fa6">loop — observe, then reason again (until no tool call)</text>
+
+      <!-- exit: Reason -> Final answer -->
+      <line x1="365" y1="210" x2="365" y2="318" stroke="#22c55e" stroke-width="2.2" marker-end="url(#ah)"/>
+      <text class="lab" x="384" y="270" font-size="14" fill="#2f8f4e">no tool call</text>
+
+      <text class="cap" x="450" y="420" text-anchor="middle" font-size="14">This loop has a name — ReAct (Reason + Act). Planning, memory, multi-agent are all refinements of it.</text>
+    </svg>
+    </div>
+  </section>
+
+  <!-- 2 · TOOL-CALLING -->
+  <section class="slide">
+    <h2><span class="n">2</span> · Tool-calling, abstracted away</h2>
+    <p class="lead">You write a plain typed function. The framework turns it into something the
+       model can call — schema, binding, parsing, execution, and the loop are all handled.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 420" role="img" aria-label="How frameworks abstract tool calling">
+      <!-- left: you write -->
+      <rect x="34" y="60" width="350" height="300" rx="16" fill="url(#cardgrad)" stroke="#365063" stroke-width="1.3"/>
+      <text class="t" x="209" y="98" text-anchor="middle" font-size="18">You write</text>
+      <text class="s" x="209" y="120" text-anchor="middle" font-size="13.5">a typed function with a docstring</text>
+      <text class="m" x="62" y="168" font-size="14.5">def get_weather(city: str) -&gt; str:</text>
+      <text class="m" x="62" y="192" font-size="14.5" fill="#7fb88a">    """Get the weather for a city."""</text>
+      <text class="m" x="62" y="216" font-size="14.5">    return lookup(city)</text>
+      <rect x="62" y="250" width="294" height="86" rx="11" fill="#0e1620" stroke="#2a3a4d" stroke-width="1"/>
+      <text class="s" x="209" y="280" text-anchor="middle" font-size="13.5">no JSON schema.  no parser.</text>
+      <text class="s" x="209" y="302" text-anchor="middle" font-size="13.5">no loop code.  the function</text>
+      <text class="t" x="209" y="324" text-anchor="middle" font-size="14.5">IS the tool.</text>
+
+      <!-- arrow -->
+      <line x1="392" y1="210" x2="446" y2="210" stroke="#8398ad" stroke-width="2.4" marker-end="url(#ah)"/>
+
+      <!-- right: framework does -->
+      <text class="lab" x="690" y="50" text-anchor="middle" font-size="15">the framework does the rest</text>
+      <rect x="470" y="62" width="396" height="64" rx="12" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.2"/>
+      <text class="t" x="492" y="92" font-size="16">1 · Generate a JSON schema</text>
+      <text class="s" x="492" y="113" font-size="13.5">from the signature + docstring (model's tool format)</text>
+
+      <rect x="470" y="142" width="396" height="64" rx="12" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.2"/>
+      <text class="t" x="492" y="172" font-size="16">2 · Attach it to the model</text>
+      <text class="s" x="492" y="193" font-size="13.5">bind_tools / function declarations, every call</text>
+
+      <rect x="470" y="222" width="396" height="64" rx="12" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.2"/>
+      <text class="t" x="492" y="252" font-size="16">3 · Parse the tool call</text>
+      <text class="s" x="492" y="273" font-size="13.5">name + arguments, validated against the schema</text>
+
+      <rect x="470" y="302" width="396" height="64" rx="12" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.3"/>
+      <text class="t" x="492" y="332" font-size="16">4 · Run it &amp; loop</text>
+      <text class="s" x="492" y="353" font-size="13.5">feed the result back, call the model again</text>
+
+      <text class="cap" x="450" y="406" text-anchor="middle" font-size="14">Same idea, three SDKs:  @tool (LangChain)  ·  auto-wrapped FunctionTool (ADK)  ·  tools=[fn] (Agno)</text>
+    </svg>
+    </div>
+  </section>
+
+  <!-- 3 · MEMORY -->
+  <section class="slide">
+    <h2><span class="n">3</span> · Memory, abstracted away</h2>
+    <p class="lead">Two different mechanisms, both handed to you. You pick where they write —
+       you never build the persistence layer.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 380" role="img" aria-label="Short-term vs long-term memory">
+      <rect x="34" y="40" width="400" height="290" rx="16" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.5"/>
+      <text class="t" x="234" y="78" text-anchor="middle" font-size="20">Short-term</text>
+      <text class="m" x="234" y="104" text-anchor="middle" font-size="15">Checkpointer  ·  thread_id</text>
+      <text class="s" x="58" y="146" font-size="14.5">• snapshots the whole state after every step</text>
+      <text class="s" x="58" y="176" font-size="14.5">• same thread_id  →  resume where it left off</text>
+      <text class="s" x="58" y="206" font-size="14.5">• powers memory, human-in-the-loop,</text>
+      <text class="s" x="74" y="226" font-size="14.5">and crash recovery</text>
+      <text class="s" x="58" y="262" font-size="14.5">• swap InMemory → SQLite → Postgres</text>
+      <text class="s" x="74" y="282" font-size="14.5">with no change to agent code</text>
+      <text class="cap" x="234" y="314" text-anchor="middle" font-size="13" fill="#5e9bdb">within one conversation</text>
+
+      <rect x="466" y="40" width="400" height="290" rx="16" fill="url(#cardgrad)" stroke="#06b6d4" stroke-width="1.5"/>
+      <text class="t" x="666" y="78" text-anchor="middle" font-size="20">Long-term</text>
+      <text class="m" x="666" y="104" text-anchor="middle" font-size="15" fill="#3fc6dd">Store  ·  namespaced</text>
+      <text class="s" x="490" y="146" font-size="14.5">• durable facts across conversations</text>
+      <text class="s" x="490" y="176" font-size="14.5">• scoped per user / per agent</text>
+      <text class="s" x="490" y="206" font-size="14.5">• often vector-searchable (semantic recall)</text>
+      <text class="s" x="490" y="242" font-size="14.5">• "Sarah prefers email", past decisions,</text>
+      <text class="s" x="506" y="262" font-size="14.5">a user's projects</text>
+      <text class="cap" x="666" y="314" text-anchor="middle" font-size="13" fill="#2aa7bd">across conversations &amp; users</text>
+
+      <text class="cap" x="450" y="366" text-anchor="middle" font-size="14">LangGraph: checkpointer + store · Deep Agents: + AGENTS.md files · ADK: SessionService · Agno: db + memory + knowledge</text>
+    </svg>
+    </div>
+  </section>
+
+  <!-- 4 · SPECTRUM -->
+  <section class="slide">
+    <h2><span class="n">4</span> · The spectrum — control vs. batteries</h2>
+    <p class="lead">They're not competitors so much as points on one axis: how much of the harness
+       you assemble yourself versus how much arrives pre-built.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 340" role="img" aria-label="Framework spectrum">
+      <rect x="30" y="70" width="200" height="92" rx="13" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.4"/>
+      <text class="t" x="130" y="100" text-anchor="middle" font-size="17">LangGraph</text>
+      <text class="s" x="130" y="122" text-anchor="middle" font-size="12.5">you assemble</text>
+      <text class="s" x="130" y="140" text-anchor="middle" font-size="12.5">the loop yourself</text>
+
+      <rect x="250" y="70" width="190" height="92" rx="13" fill="url(#cardgrad)" stroke="#f59e0b" stroke-width="1.4"/>
+      <text class="t" x="345" y="100" text-anchor="middle" font-size="17">Google ADK</text>
+      <text class="s" x="345" y="122" text-anchor="middle" font-size="12.5">code-first,</text>
+      <text class="s" x="345" y="140" text-anchor="middle" font-size="12.5">Gemini-native</text>
+
+      <rect x="460" y="70" width="190" height="92" rx="13" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.4"/>
+      <text class="t" x="555" y="100" text-anchor="middle" font-size="17">Agno</text>
+      <text class="s" x="555" y="122" text-anchor="middle" font-size="12.5">persistence in</text>
+      <text class="s" x="555" y="140" text-anchor="middle" font-size="12.5">the constructor</text>
+
+      <rect x="670" y="70" width="200" height="92" rx="13" fill="url(#cardgrad)" stroke="#8b5cf6" stroke-width="1.5"/>
+      <text class="t" x="770" y="100" text-anchor="middle" font-size="17">Deep Agents</text>
+      <text class="s" x="770" y="122" text-anchor="middle" font-size="12.5">full production</text>
+      <text class="s" x="770" y="140" text-anchor="middle" font-size="12.5">harness</text>
+
+      <!-- ticks -->
+      <line x1="130" y1="162" x2="130" y2="232" stroke="#b6c2cf" stroke-width="1.5"/>
+      <line x1="345" y1="162" x2="345" y2="232" stroke="#b6c2cf" stroke-width="1.5"/>
+      <line x1="555" y1="162" x2="555" y2="232" stroke="#b6c2cf" stroke-width="1.5"/>
+      <line x1="770" y1="162" x2="770" y2="232" stroke="#b6c2cf" stroke-width="1.5"/>
+      <!-- axis -->
+      <line x1="50" y1="232" x2="850" y2="232" stroke="#9fb0c0" stroke-width="2.4" marker-start="url(#ah)" marker-end="url(#ah)"/>
+      <text class="lab" x="60" y="258" font-size="14.5">low-level control</text>
+      <text class="lab" x="840" y="258" text-anchor="end" font-size="14.5">batteries-included harness</text>
+
+      <text class="cap" x="450" y="304" text-anchor="middle" font-size="14">Google Agents CLI scaffolds &amp; deploys ADK projects — it's tooling on top, not a separate runtime.</text>
+    </svg>
+    </div>
+  </section>
+
+  <!-- 5 · GOOGLE ADK -->
+  <section class="slide">
+    <h2><span class="n">5</span> · Google ADK — the building blocks</h2>
+    <p class="lead">A code-first, Gemini-native stack. Five concepts, bottom to top: a tool, an
+       agent, the runtime that drives it, orchestration, and a one-command deploy.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 560" role="img" aria-label="Google ADK concepts">
+      <rect x="150" y="40" width="600" height="82" rx="14" fill="url(#cardgrad)" stroke="#f59e0b" stroke-width="1.4"/>
+      <text class="t" x="450" y="72" text-anchor="middle" font-size="18">Tool</text>
+      <text class="s" x="450" y="98" text-anchor="middle" font-size="14">a plain Python function → ADK auto-wraps it as a FunctionTool (a Gemini function declaration)</text>
+
+      <rect x="150" y="142" width="600" height="82" rx="14" fill="url(#cardgrad)" stroke="#f59e0b" stroke-width="1.4"/>
+      <text class="t" x="450" y="174" text-anchor="middle" font-size="18">Agent</text>
+      <text class="s" x="450" y="200" text-anchor="middle" font-size="14"><tspan class="m" font-size="14">LlmAgent</tspan>(model = Gemini, instruction = the system prompt, tools = [...])</text>
+
+      <rect x="150" y="244" width="600" height="82" rx="14" fill="url(#cardgrad)" stroke="#f59e0b" stroke-width="1.4"/>
+      <text class="t" x="450" y="276" text-anchor="middle" font-size="18">Runtime</text>
+      <text class="s" x="450" y="302" text-anchor="middle" font-size="14"><tspan class="m" font-size="14">Runner</tspan> + <tspan class="m" font-size="14">SessionService</tspan> drive the loop and stream Events (you read is_final_response)</text>
+
+      <rect x="150" y="346" width="600" height="82" rx="14" fill="url(#cardgrad)" stroke="#f59e0b" stroke-width="1.4"/>
+      <text class="t" x="450" y="378" text-anchor="middle" font-size="18">Orchestration</text>
+      <text class="s" x="450" y="404" text-anchor="middle" font-size="14"><tspan class="m" font-size="14">SequentialAgent</tspan> / Workflow chain agents in order — they share the session</text>
+
+      <rect x="150" y="448" width="600" height="82" rx="14" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.4"/>
+      <text class="t" x="450" y="480" text-anchor="middle" font-size="18">Deploy</text>
+      <text class="s" x="450" y="506" text-anchor="middle" font-size="14"><tspan class="m" font-size="14" fill="#7fb88a">adk deploy</tspan>  →  Vertex AI Agent Engine  ·  Cloud Run  ·  GKE</text>
+
+      <!-- build-up chevrons -->
+      <text x="450" y="138" text-anchor="middle" font-size="16" fill="#9fb0c0">&#9660;</text>
+      <text x="450" y="240" text-anchor="middle" font-size="16" fill="#9fb0c0">&#9660;</text>
+      <text x="450" y="342" text-anchor="middle" font-size="16" fill="#9fb0c0">&#9660;</text>
+      <text x="450" y="444" text-anchor="middle" font-size="16" fill="#9fb0c0">&#9660;</text>
+    </svg>
+    </div>
+  </section>
+
+  <!-- 6 · LANGGRAPH -->
+  <section class="slide">
+    <h2><span class="n">6</span> · LangGraph — how it runs</h2>
+    <p class="lead">Left: the deployment layers — your graph compiles down through the OSS engine,
+       the API server, and infrastructure. Right: the loop your graph actually executes.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 520" role="img" aria-label="LangGraph layers and graph loop">
+      <!-- LEFT: layers -->
+      <rect x="30" y="40" width="430" height="92" rx="13" fill="url(#cardgrad)" stroke="#365063" stroke-width="1.2"/>
+      <text class="m" x="245" y="78" text-anchor="middle" font-size="17" fill="#cdd9e5" font-style="italic">your code</text>
+      <text class="s" x="245" y="104" text-anchor="middle" font-size="13.5">agent.py — StateGraph().compile()</text>
+
+      <rect x="30" y="148" width="430" height="92" rx="13" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.4"/>
+      <text class="m" x="245" y="186" text-anchor="middle" font-size="17">langgraph (PyPI, OSS)</text>
+      <text class="s" x="245" y="212" text-anchor="middle" font-size="13.5">execution engine — StateGraph, Pregel</text>
+
+      <rect x="30" y="256" width="430" height="100" rx="13" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.2"/>
+      <text class="m" x="245" y="290" text-anchor="middle" font-size="17">langgraph-api</text>
+      <text class="s" x="245" y="314" text-anchor="middle" font-size="13.5">API server · worker · queue adapter</text>
+      <text class="s" x="245" y="334" text-anchor="middle" font-size="13.5">checkpointer / store adapters · auth</text>
+
+      <rect x="30" y="372" width="430" height="100" rx="13" fill="url(#cardgrad)" stroke="#365063" stroke-width="1.2"/>
+      <text class="t" x="245" y="406" text-anchor="middle" font-size="17">Infrastructure</text>
+      <text class="s" x="245" y="430" text-anchor="middle" font-size="13.5">Postgres (threads, assistants, store, checkpointer)</text>
+      <text class="s" x="245" y="450" text-anchor="middle" font-size="13.5">Redis (queue)</text>
+
+      <!-- RIGHT: the graph loop -->
+      <text class="lab" x="690" y="50" text-anchor="middle" font-size="15">the loop your graph runs</text>
+      <rect x="640" y="70" width="100" height="40" rx="20" fill="#0e1620" stroke="#2a3a4d" stroke-width="1"/>
+      <text class="t" x="690" y="95" text-anchor="middle" font-size="14">START</text>
+
+      <rect x="585" y="142" width="210" height="66" rx="13" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.4"/>
+      <text class="t" x="690" y="170" text-anchor="middle" font-size="16">call_model</text>
+      <text class="s" x="690" y="190" text-anchor="middle" font-size="12.5">reason (tools bound)</text>
+
+      <rect x="590" y="248" width="200" height="74" rx="13" fill="url(#cardgrad)" stroke="#f59e0b" stroke-width="1.3"/>
+      <text class="t" x="690" y="280" text-anchor="middle" font-size="15.5">tool call?</text>
+      <text class="s" x="690" y="300" text-anchor="middle" font-size="12.5">conditional edge</text>
+
+      <rect x="556" y="372" width="150" height="60" rx="13" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.3"/>
+      <text class="t" x="631" y="400" text-anchor="middle" font-size="15">tools</text>
+      <text class="s" x="631" y="419" text-anchor="middle" font-size="12.5">ToolNode</text>
+
+      <rect x="752" y="382" width="96" height="42" rx="21" fill="#0e1620" stroke="#2a3a4d" stroke-width="1"/>
+      <text class="t" x="800" y="408" text-anchor="middle" font-size="14">END</text>
+
+      <!-- arrows -->
+      <line x1="690" y1="110" x2="690" y2="140" stroke="#8398ad" stroke-width="2" marker-end="url(#ah)"/>
+      <line x1="690" y1="208" x2="690" y2="246" stroke="#8398ad" stroke-width="2" marker-end="url(#ah)"/>
+      <path d="M 631 322 L 631 370" fill="none" stroke="#22c55e" stroke-width="2" marker-end="url(#ah)"/>
+      <text class="lab" x="616" y="352" font-size="12.5" fill="#2f8f4e" text-anchor="end">yes</text>
+      <path d="M 770 322 L 800 322 L 800 380" fill="none" stroke="#8398ad" stroke-width="2" marker-end="url(#ah)"/>
+      <text class="lab" x="806" y="352" font-size="12.5">no</text>
+      <!-- loop back tools -> call_model -->
+      <path d="M 556 402 L 520 402 L 520 175 L 583 175" fill="none" stroke="#4a9eed" stroke-width="2.2" marker-end="url(#ahb)"/>
+      <text class="lab" x="512" y="292" font-size="12.5" fill="#3f6fa6" text-anchor="end" transform="rotate(-90 512 292)">loop</text>
+    </svg>
+    </div>
+  </section>
+
+  <!-- 7 · DEEP AGENTS -->
+  <section class="slide">
+    <h2><span class="n">7</span> · Deep Agents — the production stack</h2>
+    <p class="lead">One <span style="font-family:ui-monospace,Menlo,monospace;color:#7c3aed">create_deep_agent(...)</span>
+       call assembles this entire middleware stack onto a LangGraph graph. You bring a tool and a
+       prompt; everything below arrives pre-built.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 720" role="img" aria-label="Deep Agents middleware stack">
+      <rect x="170" y="34" width="560" height="62" rx="13" fill="url(#cardgrad)" stroke="#8b5cf6" stroke-width="1.6"/>
+      <text class="m" x="450" y="62" text-anchor="middle" font-size="16" fill="#b89cf2">create_deep_agent(model, tools, system_prompt)</text>
+      <text class="s" x="450" y="83" text-anchor="middle" font-size="13">you write this line</text>
+
+      <!-- middleware zone -->
+      <rect x="120" y="116" width="660" height="470" rx="16" fill="#8b5cf6" opacity="0.07"/>
+      <rect x="120" y="116" width="660" height="470" rx="16" fill="none" stroke="#8b5cf6" stroke-width="1.2" opacity="0.5"/>
+      <text class="lab" x="140" y="140" font-size="14" fill="#7c3aed">middleware stack — assembled for you</text>
+
+      <!-- rows -->
+      <g>
+        <rect x="140" y="152" width="620" height="38" rx="9" fill="url(#cardgrad)" stroke="#3a4a5e" stroke-width="1"/>
+        <text class="t" x="158" y="176" font-size="14.5">Planning</text><text class="s" x="742" y="176" text-anchor="end" font-size="13">write_todos — draft &amp; track a plan</text>
+        <rect x="140" y="196" width="620" height="38" rx="9" fill="url(#cardgrad)" stroke="#3a4a5e" stroke-width="1"/>
+        <text class="t" x="158" y="220" font-size="14.5">Skills</text><text class="s" x="742" y="220" text-anchor="end" font-size="13">load instruction files on demand</text>
+        <rect x="140" y="240" width="620" height="38" rx="9" fill="url(#cardgrad)" stroke="#3a4a5e" stroke-width="1"/>
+        <text class="t" x="158" y="264" font-size="14.5">Filesystem</text><text class="s" x="742" y="264" text-anchor="end" font-size="13">ls/read/write/edit/glob/grep + permissions</text>
+        <rect x="140" y="284" width="620" height="38" rx="9" fill="url(#cardgrad)" stroke="#3a4a5e" stroke-width="1"/>
+        <text class="t" x="158" y="308" font-size="14.5">Subagents</text><text class="s" x="742" y="308" text-anchor="end" font-size="13">the task tool — isolated context</text>
+        <rect x="140" y="328" width="620" height="38" rx="9" fill="url(#cardgrad)" stroke="#3a4a5e" stroke-width="1"/>
+        <text class="t" x="158" y="352" font-size="14.5">Summarization</text><text class="s" x="742" y="352" text-anchor="end" font-size="13">auto-compress long context</text>
+        <rect x="140" y="372" width="620" height="38" rx="9" fill="url(#cardgrad)" stroke="#3a4a5e" stroke-width="1"/>
+        <text class="t" x="158" y="396" font-size="14.5">Tool-call repair</text><text class="s" x="742" y="396" text-anchor="end" font-size="13">fix malformed calls instead of crashing</text>
+        <rect x="140" y="416" width="620" height="38" rx="9" fill="url(#cardgrad)" stroke="#3a4a5e" stroke-width="1"/>
+        <text class="t" x="158" y="440" font-size="14.5">Async subagents</text><text class="s" x="742" y="440" text-anchor="end" font-size="13">background / remote tasks</text>
+        <rect x="140" y="460" width="620" height="38" rx="9" fill="url(#cardgrad)" stroke="#3a4a5e" stroke-width="1"/>
+        <text class="t" x="158" y="484" font-size="14.5">Harness profiles</text><text class="s" x="742" y="484" text-anchor="end" font-size="13">per-model tuning (Sonnet / Opus / Codex)</text>
+        <rect x="140" y="504" width="620" height="38" rx="9" fill="url(#cardgrad)" stroke="#3a4a5e" stroke-width="1"/>
+        <text class="t" x="158" y="528" font-size="14.5">Prompt caching · Long-term memory</text><text class="s" x="742" y="528" text-anchor="end" font-size="13">cost/latency · AGENTS.md files</text>
+        <rect x="140" y="548" width="620" height="38" rx="9" fill="url(#cardgrad)" stroke="#ef4444" stroke-width="1.2"/>
+        <text class="t" x="158" y="572" font-size="14.5">Human-in-the-loop</text><text class="s" x="742" y="572" text-anchor="end" font-size="13">interrupt_on — approve before a tool runs</text>
+      </g>
+
+      <!-- base -->
+      <rect x="120" y="606" width="660" height="58" rx="13" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.5"/>
+      <text class="t" x="450" y="632" text-anchor="middle" font-size="15">LangChain create_agent  →  a LangGraph graph</text>
+      <text class="s" x="450" y="652" text-anchor="middle" font-size="13">durable · streaming · checkpointed · deployable</text>
+
+      <!-- backends -->
+      <text class="cap" x="450" y="694" text-anchor="middle" font-size="13.5">backends: State · Store · Filesystem · Sandbox (execute) &#160;&#160;|&#160;&#160; checkpoints O(N&#178;)→O(N) · sandbox-gated shell · auto-tagged in LangSmith</text>
+    </svg>
+    </div>
+  </section>
+
+  <!-- 8 · LANGSMITH -->
+  <section class="slide">
+    <h2><span class="n">8</span> · LangSmith — trace, evaluate, deploy</h2>
+    <p class="lead">Build in any framework; observe and evaluate them all in one place. LangChain-family
+       traces natively; ADK and Agno stream in over OpenTelemetry.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 520" role="img" aria-label="LangSmith observability and deployment">
+      <!-- sources -->
+      <rect x="40" y="36" width="180" height="56" rx="12" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.3"/>
+      <text class="t" x="130" y="69" text-anchor="middle" font-size="15.5">LangGraph</text>
+      <rect x="234" y="36" width="180" height="56" rx="12" fill="url(#cardgrad)" stroke="#8b5cf6" stroke-width="1.3"/>
+      <text class="t" x="324" y="69" text-anchor="middle" font-size="15.5">Deep Agents</text>
+      <rect x="486" y="36" width="180" height="56" rx="12" fill="url(#cardgrad)" stroke="#f59e0b" stroke-width="1.3"/>
+      <text class="t" x="576" y="69" text-anchor="middle" font-size="15.5">Google ADK</text>
+      <rect x="680" y="36" width="180" height="56" rx="12" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.3"/>
+      <text class="t" x="770" y="69" text-anchor="middle" font-size="15.5">Agno</text>
+
+      <text class="cap" x="227" y="116" text-anchor="middle" font-size="13" fill="#3f6fa6">native tracing (set 3 env vars)</text>
+      <text class="cap" x="673" y="116" text-anchor="middle" font-size="13" fill="#b07d18">OpenTelemetry (OTLP endpoint)</text>
+
+      <line x1="130" y1="92" x2="320" y2="170" stroke="#8398ad" stroke-width="1.8" marker-end="url(#ah)"/>
+      <line x1="324" y1="92" x2="400" y2="170" stroke="#8398ad" stroke-width="1.8" marker-end="url(#ah)"/>
+      <line x1="576" y1="92" x2="500" y2="170" stroke="#8398ad" stroke-width="1.8" marker-end="url(#ah)"/>
+      <line x1="770" y1="92" x2="580" y2="170" stroke="#8398ad" stroke-width="1.8" marker-end="url(#ah)"/>
+
+      <!-- LangSmith box -->
+      <rect x="120" y="174" width="660" height="206" rx="16" fill="url(#cardgrad)" stroke="#06b6d4" stroke-width="1.8"/>
+      <text class="t" x="450" y="206" text-anchor="middle" font-size="19">LangSmith</text>
+      <rect x="150" y="224" width="290" height="64" rx="11" fill="#0e1620" stroke="#2a3a4d" stroke-width="1"/>
+      <text class="t" x="170" y="250" font-size="15">Traces</text><text class="s" x="170" y="271" font-size="12.5">step waterfall · tokens · latency</text>
+      <rect x="460" y="224" width="290" height="64" rx="11" fill="#0e1620" stroke="#2a3a4d" stroke-width="1"/>
+      <text class="t" x="480" y="250" font-size="15">Datasets + Evals</text><text class="s" x="480" y="271" font-size="12.5">heuristic + LLM-judge · experiments</text>
+      <rect x="150" y="300" width="290" height="64" rx="11" fill="#0e1620" stroke="#2a3a4d" stroke-width="1"/>
+      <text class="t" x="170" y="326" font-size="15">Monitoring</text><text class="s" x="170" y="347" font-size="12.5">cost · error rate · p95 latency</text>
+      <rect x="460" y="300" width="290" height="64" rx="11" fill="#0e1620" stroke="#2a3a4d" stroke-width="1"/>
+      <text class="t" x="480" y="326" font-size="15">Human feedback</text><text class="s" x="480" y="347" font-size="12.5">thumbs · comments → eval sets</text>
+
+      <line x1="450" y1="380" x2="450" y2="416" stroke="#8398ad" stroke-width="2" marker-end="url(#ah)"/>
+
+      <!-- deploy -->
+      <rect x="120" y="418" width="660" height="60" rx="13" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.4"/>
+      <text class="t" x="450" y="444" text-anchor="middle" font-size="15">Deploy</text>
+      <text class="s" x="450" y="465" text-anchor="middle" font-size="13">LangSmith Deployment (LangGraph + Deep Agents)  ·  ADK → Vertex  ·  Agno → AgentOS</text>
+
+      <text class="cap" x="450" y="506" text-anchor="middle" font-size="14">One pane of glass — build with any framework, watch every one of them here.</text>
+    </svg>
+    </div>
+  </section>
+
+  <footer>Verified against deepagents 0.6.8 · langgraph 1.2.4 · google-adk 2.2.0 · agno 2.6.12 · langsmith 0.8.9 — June 2026</footer>
+
+</div>
+</body>
+</html>
