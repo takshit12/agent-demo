@@ -19,6 +19,14 @@ venv/
 *.db
 **/tmp/
 
+# Deep Agents generated artifacts (regenerated each run; can grow large)
+04-deepagents/report*.md
+04-deepagents/summary.md
+
+# ADK local session storage + a stray local experiment scaffold (not workshop content)
+**/.adk/
+smpe/
+
 # OS / editors
 .DS_Store
 .idea/

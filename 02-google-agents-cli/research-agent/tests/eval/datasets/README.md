@@ -1,6 +1,8 @@
 # Evaluation Datasets
 
-This directory contains evaluation datasets for testing agent behavior.
+This directory contains evaluation datasets for testing the **research agent's** behavior — the
+`prompt` / user-message fields below are research questions (e.g. *"What are the most popular AI
+agent frameworks in 2026?"*) that exercise the `web_search` tool.
 
 ## Running Evaluations
 

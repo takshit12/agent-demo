@@ -18,15 +18,15 @@ zoom; no internet, fonts, or build step.
 
 ## View
 ```bash
-open diagrams/index.html        # any browser; scroll through all 21
+open diagrams/index-redesign.html        # any browser; scroll through all 21
 ```
 
 ## Print / project (one slide per page)
-A ready-made deck is here: **`agents-diagrams.pdf`**. To regenerate after editing `index.html`:
+A ready-made deck is here: **`agents-diagrams.pdf`**. To regenerate after editing `index-redesign.html`:
 ```bash
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
   --no-pdf-header-footer --print-to-pdf="diagrams/agents-diagrams.pdf" \
-  "file://$PWD/diagrams/index.html"
+  "file://$PWD/diagrams/index-redesign.html"
 ```
 
 Content is grounded in the verified installed packages — deepagents 0.6.8, langgraph 1.2.4,

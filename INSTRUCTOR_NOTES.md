@@ -6,10 +6,17 @@ Private cheat sheet. Not for attendees. Total content time: 155 min + 15 min bre
 > runnable agent. The all-in-one notebook is parked in [`notebooks/`](notebooks/) as an optional
 > bonus. Segment N below maps to folder `0N`.
 >
+> **One use case, six frameworks (the "signature ladder").** Every folder builds the *same* agent —
+> a **research assistant powered by live web search** (Tavily `web_search`) — then takes one step
+> further with that framework's signature: ADK adds a `Workflow`; Agents CLI is the scaffolded-project
+> version; LangGraph adds graph-control + **memory**; Deep Agents goes **deep** (plan → subagents →
+> `report.md`); Agno adds **durable cross-session personalization**; LangSmith **traces + evaluates**
+> it. Keep hammering "same agent — watch what each framework lets you add."
+>
 > **Pre-flight (do before the room fills):**
 > ```bash
 > source .venv/bin/activate          # Python 3.11 venv, all deps installed
-> python 01-google-adk/agent.py      # warm each folder: packages cached + traces created
+> python 01-google-adk/research_agent/agent.py      # warm each folder: packages cached + traces created
 > python 03-langgraph/agent.py
 > python 04-deepagents/agent.py
 > python 05-agno/agent.py
@@ -31,20 +38,22 @@ These differ from the original spec — they are already fixed in the notebook &
 1. **`fleet-deepagents-export` is `0.0.1` on PyPI.** A `>=0.1` pin installs nothing — the
    install cell and `requirements.txt` use `>=0.0.1`. (If the install cell errors on this
    line, that's the cause.)
-2. **`create_react_agent` is deprecated** (LangGraph 1.x) → successor `from langchain.agents
-   import create_agent` with **`system_prompt=`** (was `prompt=`). The old import still works;
-   the notebook shows both.
+2. **The prebuilt ReAct agent is `from langchain.agents import create_agent`** with
+   **`system_prompt=`** (was `prompt=`). The code uses this throughout. The older
+   `langgraph.prebuilt.create_react_agent` is deprecated in LangGraph 1.x — it still imports
+   but warns; we no longer call it.
 3. **Use `InMemorySaver`**, not `MemorySaver` (the v0 name) — Segment 3 Step C.
-4. **The Deep Agents email sample tool is `send_email`** (not `draft_email`), gated by
-   `interrupt_on={"send_email": True}` for human-in-the-loop. The notebook uses a safe **mock**
-   `send_email`; the real HITL pattern is shown in the cell right after 4.2.
+4. **Deep Agents now runs the shared research use case.** `04-deepagents/agent.py` builds a
+   deep-research agent: it plans with `write_todos`, delegates subtopics to a `researcher`
+   subagent (its own context window), and writes a structured `report.md` via the filesystem
+   backend. The single tool is the shared `web_search` (Tavily) — the same one every folder uses.
 5. **A Fleet export contains `AGENTS.md` + `config.json` + `tools.json`** (no `deepagents.toml`).
    `deepagents.toml` belongs to a *deployable deep agent* (`[agent]` name + model) — a different thing.
 6. **LangSmith evaluators take `(inputs, outputs, reference_outputs)`** and
    `create_examples(examples=[{"inputs":…,"outputs":…}])` (current SDK ≥ 0.2).
-7. **ADK 2.x is a breaking release.** `LlmAgent`/`SequentialAgent`/`Runner`/`run_async` are the
-   verified path; `InMemoryRunner` and `Parallel/LoopAgent` import paths were NOT confirmed — don't
-   improvise them live.
+7. **ADK 2.x is a breaking release.** `LlmAgent`/`Workflow`/`Runner`/`run_async` are the
+   verified path — `SequentialAgent` is deprecated in 2.x (use `Workflow(edges=[("START", a, b)])`).
+   `InMemoryRunner` and `Parallel/LoopAgent` import paths were NOT confirmed — don't improvise them live.
 
 ---
 
@@ -67,16 +76,17 @@ These differ from the original spec — they are already fixed in the notebook &
 - **Demo vs. explain:**
   - *Layer A (CLI):* **explain** — read the prompts and the commands they trigger. Do NOT
     try to live-deploy to Cloud Run (needs GCP project + billing). The caveman quickstart is real.
-  - *Layer B (ADK Python):* **demo live** — run 2B.1, 2B.2 (single LlmAgent + tool), then
-    2B.3 (SequentialAgent researcher→summarizer). A standalone copy is `examples/adk_news_agent/`.
+  - *Layer B (ADK Python):* **demo live** — run the single `LlmAgent` + `web_search` tool, then
+    the `Workflow` (researcher→summarizer). The runnable folder is `01-google-adk/`; the
+    deploy-to-LangSmith variant (graph id `adk_research_agent`) is `deploy/adk-on-langsmith/`.
 - **Why ADK over the others:** "Google-native, best for Cloud Run + Vertex AI deployments."
 
 ## Segment 3 — LangGraph (30 min)
 
 - **Opening line:** "Now we drop to maximum control: the agent loop *is* a graph you own."
 - **Demo vs. explain:** Demo all three steps live. Step A (raw StateGraph) is the payoff —
-  show `graph.stream()` so they watch nodes fire. Step B: "same loop, three lines" — and
-  flag that `create_react_agent` is now deprecated in favour of `create_agent`. Step C:
+  show `graph.stream()` so they watch nodes fire. Step B: "same loop, three lines" with
+  `create_agent` (the current prebuilt; the older `create_react_agent` is deprecated). Step C:
   same `thread_id` → it remembers.
 - **Why LangGraph over the others:** "Maximum control over the agent loop, best for
   production reliability and custom orchestration."
@@ -85,10 +95,11 @@ These differ from the original spec — they are already fixed in the notebook &
 
 - **Opening line:** "Deep Agents is the batteries-included end: built-in planning,
   filesystem, and subagents — you bring tools and a prompt."
-- **Demo vs. explain:** Demo 4.1/4.2 (watch it call `write_todos` before executing) and
-  4.3 (cross-session memory recall). Explain the HITL `interrupt_on` cell, the project-structure,
-  Fleet-export, and comparison markdown cells — don't run those. The convention layout and the
-  Fleet template both have real copies under `examples/`.
+- **Demo vs. explain:** Demo the deep-research run live — watch it call `write_todos` to plan,
+  delegate to the `researcher` subagent, and write `report.md`. Explain the HITL `interrupt_on`
+  pattern, the project structure, Fleet-export, and comparison points verbally. The runnable
+  convention layout is `04-deepagents/`; the Fleet export-to-code template is
+  `06-langsmith/deploy/fleet_export_template/`.
 - **Why Deep Agents over the others:** "Batteries-included for long-running coding/task
   agents, with built-in multi-tenancy and LangSmith deployment."
 
@@ -132,17 +143,17 @@ These differ from the original spec — they are already fixed in the notebook &
 - **`fleet-deepagents-export` install error:** it's the version pin — must be `>=0.0.1` (latest is 0.0.1).
 - **LangSmith traces not appearing:** confirm `LANGSMITH_TRACING` is the **string `"true"`**,
   not the boolean `True`; confirm `LANGSMITH_API_KEY` is set; refresh the `agents-workshop` project.
-- **ADK `SequentialAgent` fails:** fall back to showing just the single `LlmAgent` (2B.2);
+- **ADK `Workflow` fails:** fall back to showing just the single `LlmAgent` (2B.2);
   describe the pipeline verbally. (ADK 2.x is breaking — if imports fail, pin `google-adk>=2,<3`.)
 - **ADK `create_session` await mismatch:** the notebook already wraps it in try/except — if it
   still errors, restart kernel and re-run Cell 2 then 2B.
 - **Deep Agents memory cell errors:** the store-backed `CompositeBackend` API can shift across
   `deepagents` minor versions — if 4.3 fails, fall back to 4.1/4.2 and explain memory from the markdown.
-- **Fleet export demo fails:** walk through `examples/fleet_export_template/agent.py` verbally
-  (the `load_agent_components` + `create_deep_agent(model=, middleware=, **components)` call).
-- **`create_react_agent` deprecation warning:** harmless. The notebook uses
-  `from langgraph.prebuilt import create_react_agent` (still re-exported). The successor is
-  `from langchain.agents import create_agent` (`system_prompt=`).
+- **Fleet export demo fails:** walk through `06-langsmith/deploy/fleet_export_template/agent.py`
+  verbally (the `load_agent_components` + `create_deep_agent(model=, middleware=, **components)` call).
+- **`create_agent` import error:** the notebook/scripts use `from langchain.agents import
+  create_agent` (LangChain 1.x). On an older install where it's missing, fall back to the
+  deprecated `from langgraph.prebuilt import create_react_agent` (use `prompt=` not `system_prompt=`).
 
 ---
 
@@ -168,10 +179,11 @@ Have these diagrams/tables on a slide; reference verbally while the matching not
   - *Checkpointer* = **thread-scoped** (short-term memory; resume a conversation).
   - *LangGraph Store* = **deployment-scoped** (long-term, cross-thread memory; namespaces).
   - *Local filesystem* = **container-local** (ephemeral scratch).
-- **Deep Agents project structure (verified):** a *deployable* `deep_agent/` has `agent.py`
+- **Deep Agents project structure (verified):** a *deployable* deep agent has `agent.py`
   + `AGENTS.md` + `deepagents.toml` (`[agent]` name + model) + optional `skills/`. Subagents
   are passed in code via `subagents=[...]`; per-user memory is a `StoreBackend` namespace
-  (not a `user/` dir); `mcp.json` loaded if present. (Seg 4 structure cell + `examples/deepagents_email_agent/`.)
+  (not a `user/` dir); `mcp.json` loaded if present. The runnable copy is `04-deepagents/` (the
+  deep-research agent that plans, delegates to a subagent, and writes `report.md`).
 - **Auth flow diagram:** Client App → Auth Provider → Agent Server; `@auth.authenticate`
   validates the JWT, `@auth.on` handlers gate resources. Use when discussing Deep Agents
   built-in multi-tenancy (Seg 4 comparison cell).

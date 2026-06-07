@@ -13,16 +13,16 @@ Sources: [overview](https://docs.langchain.com/oss/python/deepagents/overview) �
 ```python
 from deepagents import create_deep_agent
 
-def get_weather(city: str) -> str:
-    """Get weather for a given city."""
-    return f"It's always sunny in {city}!"
+def web_search(query: str) -> str:
+    """Search the web for current information about a query and return the top results."""
+    ...  # the workshop wires this to Tavily; returns an answer + cited bullets
 
 agent = create_deep_agent(
     model="openai:gpt-4o-mini",          # provider:model string (no documented default — always set it)
-    tools=[get_weather],                 # plain functions OR @tool; schema inferred from signature+docstring
-    system_prompt="You are a helpful assistant",   # NOTE: system_prompt, NOT instructions
+    tools=[web_search],                  # plain functions OR @tool; schema inferred from signature+docstring
+    system_prompt="You are a research assistant",   # NOTE: system_prompt, NOT instructions
 )
-agent.invoke({"messages": [{"role": "user", "content": "weather in sf?"}]})
+agent.invoke({"messages": [{"role": "user", "content": "Research the latest on AI agent frameworks."}]})
 ```
 
 ### Built-in tools (verbatim table)
@@ -56,20 +56,21 @@ from deepagents.backends.utils import create_file_data
 from langgraph.store.memory import InMemoryStore
 
 store = InMemoryStore()  # use the platform store when deploying to LangSmith
-store.put(("my-agent",), "/memories/AGENTS.md", create_file_data("## Response style\n- Keep responses concise\n"))
+store.put(("research_assistant",), "/memories/preferences.md", create_file_data("## Reader prefs\n- Keep summaries to <=5 bullets\n"))
 
 agent = create_deep_agent(
     model="openai:gpt-4o-mini",
-    memory=["/memories/AGENTS.md"],
+    memory=["/memories/preferences.md"],
     backend=lambda rt: CompositeBackend(
         default=StateBackend(),  # 0.6.8+: do NOT pass `rt` (deprecated, removed in 0.7.0)
-        routes={"/memories/": StoreBackend(namespace=lambda rt: ("my-agent",))},
+        routes={"/memories/": StoreBackend(namespace=lambda rt: ("research_assistant",))},
     ),
     store=store,
 )
 ```
 
-Per-user scoping: `namespace=lambda rt: (rt.server_info.user.identity,)`.
+Per-user scoping: `namespace=lambda rt: (rt.server_info.user.identity,)` (verbatim from
+the deepagents long-term-memory docs, confirmed via context7).
 Note: passing `rt` to `StateBackend(rt)`/`StoreBackend(rt, ...)` is deprecated in deepagents
 0.6.8 (removed in 0.7.0) — construct them with no positional runtime; they read state/store
 via `get_config()`/`get_store()` at runtime.

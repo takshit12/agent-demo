@@ -3,50 +3,140 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Building AI Agents — How It All Works</title>
+<title>Building AI Agents — A Field Guide</title>
+<script>document.documentElement.classList.add('js')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..700&family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box}
-  body{margin:0;background:#eef1f5;color:#16202c;
-       font-family:-apple-system,"Inter",system-ui,"Segoe UI",Roboto,sans-serif;
-       -webkit-font-smoothing:antialiased}
-  .wrap{max-width:1000px;margin:0 auto;padding:40px 22px 70px}
-  .hero{padding:20px 6px 6px}
-  .hero h1{font-size:42px;font-weight:800;letter-spacing:-.8px;margin:0 0 10px}
-  .hero h1 .dot{color:#4a9eed}
-  .hero p{font-size:17px;color:#586a7d;margin:0 0 18px;max-width:74ch;line-height:1.55}
-  .legend{display:flex;gap:20px;flex-wrap:wrap;margin:6px 0 4px}
-  .legend span{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;color:#3f5067;font-weight:600}
-  .legend i{width:13px;height:13px;border-radius:4px;display:inline-block}
-  .part{margin:50px 6px 2px}
-  .part h3{font-size:13.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#4a9eed;margin:0}
-  .part .pl{height:3px;width:128px;border-radius:2px;margin-top:9px;
-            background:linear-gradient(90deg,#4a9eed,rgba(74,158,237,0))}
-  .slide{background:#fff;border-radius:18px;
-         box-shadow:0 12px 36px rgba(20,30,45,.09),0 2px 8px rgba(20,30,45,.05);
-         padding:38px 46px 44px;margin:20px 0}
-  .slide h2{font-size:28px;font-weight:800;letter-spacing:-.5px;margin:0 0 6px;color:#16202c}
-  .slide h2 .k{font-size:14px;font-weight:700;color:#9aa9b8;letter-spacing:.4px;margin-left:4px}
-  .slide .lead{margin:0 0 22px;color:#5a6b7b;font-size:15.5px;line-height:1.55;max-width:80ch}
+  :root{
+    --canvas:#0b0d12; --paper:#f7f1e6; --paper-edge:#e6dbc4;
+    --ink:#211d15; --ink-2:#5f5747; --ink-3:#8a7f68;
+    --ivory:#ece4d3; --ivory-2:#b9b19c; --ivory-3:#8c8472;
+    --accent:#c0492b; --accent-2:#e07142;
+    --serif:"Fraunces",Georgia,"Times New Roman",serif;
+    --sans:"Hanken Grotesk",-apple-system,system-ui,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  }
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--sans);
+       -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+
+  /* atmosphere — blueprint grid, warm/cool glows, film grain */
+  body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(1100px 640px at 50% -12%, rgba(192,73,43,.14), transparent 62%),
+      radial-gradient(940px 620px at 96% 110%, rgba(74,158,237,.07), transparent 60%),
+      linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px) 0 0/44px 44px,
+      linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px) 0 0/44px 44px;}
+  body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.32;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  .progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));box-shadow:0 0 14px rgba(224,113,66,.7)}
+
+  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:56px 26px 30px;
+        counter-reset:part 0 slide 0}
+
+  /* hero */
+  .hero{padding:24px 4px 12px}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:4px;text-transform:uppercase;
+          color:var(--accent-2);margin:0 0 22px}
+  .hero h1{font-family:var(--serif);font-optical-sizing:auto;font-weight:600;
+           font-size:clamp(46px,7.4vw,90px);line-height:.97;letter-spacing:-1.6px;
+           color:var(--ivory);margin:0 0 22px}
+  .hero h1 .dot{color:var(--accent)}
+  .hero h1 em{display:block;font-style:italic;font-weight:400;color:var(--ivory-2);
+              font-size:.6em;letter-spacing:-.6px;margin-top:.14em}
+  .hero p{font-size:17.5px;line-height:1.62;color:var(--ivory-2);max-width:70ch;margin:0}
+  .legend{display:flex;gap:9px;flex-wrap:wrap;margin:26px 0 0}
+  .legend span{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;
+               letter-spacing:.4px;color:var(--ivory-2);background:rgba(255,255,255,.035);
+               border:1px solid rgba(255,255,255,.09);padding:6px 11px;border-radius:999px}
+  .legend i{width:8px;height:8px;border-radius:2px;display:inline-block;box-shadow:0 0 9px currentColor}
+  .meta{font-family:var(--mono);font-size:11.5px;letter-spacing:.5px;color:var(--ivory-3);margin:24px 0 0}
+
+  /* part dividers */
+  .part{position:relative;z-index:1;margin:108px 6px 6px;counter-increment:part}
+  .part::before{content:counter(part,decimal-leading-zero);position:absolute;right:6px;top:-32px;
+    font-family:var(--serif);font-weight:600;font-size:74px;line-height:1;color:transparent;
+    -webkit-text-stroke:1px rgba(236,228,212,.20);pointer-events:none}
+  .part h3{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:3.2px;
+           text-transform:uppercase;color:var(--accent-2);margin:0}
+  .part .pl{height:2px;width:150px;border-radius:2px;margin-top:12px;
+            background:linear-gradient(90deg,var(--accent),rgba(192,73,43,0))}
+
+  /* slides — ivory plates floating on the dark desk */
+  .slide{position:relative;z-index:1;counter-increment:slide;background:var(--paper);
+         border:1px solid var(--paper-edge);border-radius:5px;padding:46px 50px 50px;margin:28px 0;
+         box-shadow:0 36px 70px -34px rgba(0,0,0,.78),0 6px 18px rgba(0,0,0,.30),
+                    inset 0 1px 0 rgba(255,255,255,.5)}
+  .slide::before{content:"";position:absolute;left:0;top:0;height:3px;width:100%;
+    background:linear-gradient(90deg,var(--accent),rgba(192,73,43,0) 72%);border-radius:5px 5px 0 0}
+  .slide::after{content:"№ " counter(slide,decimal-leading-zero);position:absolute;top:22px;right:26px;
+    font-family:var(--mono);font-size:11px;letter-spacing:1.6px;color:var(--accent);opacity:.62}
+  .slide h2{font-family:var(--serif);font-optical-sizing:auto;font-weight:600;font-size:31px;
+            letter-spacing:-.4px;line-height:1.12;color:var(--ink);margin:0 0 8px;max-width:44ch}
+  .slide h2 .k{font-family:var(--mono);font-size:10px;font-weight:500;text-transform:uppercase;
+               letter-spacing:1.4px;color:var(--accent);background:rgba(192,73,43,.07);
+               border:1px solid rgba(192,73,43,.26);padding:3px 9px;border-radius:999px;
+               margin-left:10px;vertical-align:middle;white-space:nowrap}
+  .slide .lead{margin:0;color:var(--ink-2);font-size:15.5px;line-height:1.62;max-width:80ch}
+  .fig{margin-top:22px;padding-top:24px;border-top:1px solid var(--paper-edge)}
   .fig svg{width:100%;height:auto;display:block}
-  footer{color:#7d8a98;font-size:14px;text-align:center;padding:22px}
-  text{font-family:-apple-system,"Inter",system-ui,sans-serif}
+
+  /* diagram tokens — light type lives only inside the dark schematic insets */
+  text{font-family:var(--sans)}
   .t{fill:#eef4fa;font-weight:700}
-  .m{font-family:"SF Mono",ui-monospace,Menlo,monospace;fill:#5aa6f2;font-weight:600}
-  .s{fill:#93a7bb}
-  .lab{fill:#586a7d;font-weight:600}
-  .cap{fill:#7a8a9b}
+  .m{font-family:var(--mono);fill:#6cb0f2;font-weight:600}
+  .s{fill:#9fb1c4}
+  .lab{fill:#564d3c;font-weight:600}
+  .cap{fill:#867b63}
+
+  /* footer colophon */
+  footer{position:relative;z-index:1;text-align:center;padding:64px 20px 36px;
+         font-family:var(--mono);font-size:11.5px;letter-spacing:.5px;color:var(--ivory-3)}
+  footer .rule{width:60px;height:2px;margin:0 auto 20px;background:var(--accent);opacity:.75}
+  footer .cz{margin-top:9px;opacity:.7}
+
+  /* scroll-reveal (only when JS is on; no-JS shows everything) */
+  .js .slide,.js .part{opacity:0;transform:translateY(20px);
+    transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+  .js .slide.reveal,.js .part.reveal{opacity:1;transform:none}
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+  .hero>*{animation:rise .95s both cubic-bezier(.2,.7,.2,1)}
+  .hero .kicker{animation-delay:.04s}
+  .hero h1{animation-delay:.12s}
+  .hero p{animation-delay:.26s}
+  .hero .legend{animation-delay:.38s}
+  .hero .meta{animation-delay:.48s}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .js .slide,.js .part,.hero>*{opacity:1!important;transform:none!important;
+      animation:none!important;transition:none!important}
+  }
+
   @page{size:980px 900px;margin:0}
   @media print{
-    body{background:#fff}
+    body{background:#fff;color:#000}
+    body::before,body::after,.progress{display:none}
     .wrap{max-width:none;padding:0}
-    .slide{box-shadow:none;border:1px solid #e4e9ef;border-radius:0;margin:0;
-           page-break-after:always;break-after:page}
-    .part{page-break-before:always}
+    .slide{opacity:1!important;transform:none!important;box-shadow:none;border:1px solid #d9cfb8;
+           border-radius:0;margin:0;background:#fff;page-break-after:always;break-after:page}
+    .slide::before,.slide::after{display:none}
+    .part{opacity:1!important;transform:none!important;page-break-before:always}
+    .part::before{-webkit-text-stroke:1px #ccc}
+    .part h3{color:#b3502f}
     .hero{padding:30px}
+    .hero h1,.hero p,.kicker,.meta{color:#111}
+    .legend span{color:#333;border-color:#ccc}
   }
 </style>
 </head>
 <body>
+<div class="progress" id="pg"></div>
 
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
@@ -63,17 +153,19 @@
 <div class="wrap">
 
   <div class="hero">
-    <h1>Building AI Agents<span class="dot">.</span> How it all works</h1>
+    <p class="kicker">Field Guide · Agent Frameworks · 2026 Edition</p>
+    <h1>Building AI&nbsp;Agents<span class="dot">.</span><em>how it all works</em></h1>
     <p>A visual deep-dive — the loop every agent shares, the common agentic architectures, the
        core concepts of Google ADK, LangGraph, Deep Agents, Agno, and LangSmith, and why Deep
        Agents is the production-grade harness. Grounded in the real installed packages.</p>
     <div class="legend">
-      <span><i style="background:#4a9eed"></i>LangGraph</span>
-      <span><i style="background:#8b5cf6"></i>Deep Agents</span>
-      <span><i style="background:#22c55e"></i>Agno</span>
-      <span><i style="background:#f59e0b"></i>Google ADK</span>
-      <span><i style="background:#06b6d4"></i>LangSmith</span>
+      <span style="color:#4a9eed"><i style="background:#4a9eed"></i><span style="color:var(--ivory-2)">LangGraph</span></span>
+      <span style="color:#8b5cf6"><i style="background:#8b5cf6"></i><span style="color:var(--ivory-2)">Deep Agents</span></span>
+      <span style="color:#22c55e"><i style="background:#22c55e"></i><span style="color:var(--ivory-2)">Agno</span></span>
+      <span style="color:#f59e0b"><i style="background:#f59e0b"></i><span style="color:var(--ivory-2)">Google ADK</span></span>
+      <span style="color:#06b6d4"><i style="background:#06b6d4"></i><span style="color:var(--ivory-2)">LangSmith</span></span>
     </div>
+    <p class="meta">26 plates · 9 parts · verified against the installed packages</p>
   </div>
 
   <!-- ============ PART I — FOUNDATIONS ============ -->
@@ -173,7 +265,7 @@
       <text class="s" x="490" y="242" font-size="14.5">• "Sarah prefers email", past decisions,</text>
       <text class="s" x="506" y="262" font-size="14.5">a user's projects</text>
       <text class="cap" x="666" y="314" text-anchor="middle" font-size="13" fill="#2aa7bd">across conversations &amp; users</text>
-      <text class="cap" x="450" y="366" text-anchor="middle" font-size="14">LangGraph: checkpointer + store · Deep Agents: + AGENTS.md files · ADK: SessionService · Agno: db + memory + knowledge</text>
+      <text class="cap" x="450" y="366" text-anchor="middle" font-size="14">LangGraph: checkpointer + store · Deep Agents: State→Store/ContextHub backends · ADK: SessionService · Agno: db + memory + knowledge</text>
     </svg>
     </div>
   </section>
@@ -182,7 +274,7 @@
   <div class="part"><h3>Part II · Common agentic architectures</h3><div class="pl"></div></div>
 
   <section class="slide">
-    <h2>Workflows — predefined paths <span class="k">architectures 1/2</span></h2>
+    <h2>Workflows — predefined paths <span class="k">architectures 1/5</span></h2>
     <p class="lead">Anthropic splits the field in two. <b>Workflows</b> wire LLM calls along fixed,
        code-defined paths — predictable and cheap. Five recur everywhere.</p>
     <div class="fig">
@@ -227,7 +319,7 @@
   </section>
 
   <section class="slide">
-    <h2>Agents &amp; multi-agent — model-directed <span class="k">architectures 2/2</span></h2>
+    <h2>Agents &amp; multi-agent — model-directed <span class="k">architectures 2/5</span></h2>
     <p class="lead">An <b>agent</b> is different: the LLM dynamically directs its own process and tool
        use in a loop. These patterns add planning, self-correction, and collaboration on top.</p>
     <div class="fig">
@@ -261,6 +353,180 @@
       <text class="cap" x="480" y="350" font-size="12.5" fill="#3f6fa6">best for: heterogeneous sub-problems</text>
 
       <text class="cap" x="450" y="414" text-anchor="middle" font-size="13.5">Rule of thumb (Anthropic): start with a workflow. Add agent autonomy only when the task needs dynamic decisions at scale.</text>
+    </svg>
+    </div>
+  </section>
+
+  <section class="slide">
+    <h2>Production architectures, in motion <span class="k">architectures 3/5</span></h2>
+    <p class="lead">The taxonomy above as <b>runnable flows</b>. Two single-agent shapes: <b>ReAct</b>
+       reasons one step at a time; <b>Plan-and-Execute</b> commits to a plan up front, then works it.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 560" role="img" aria-label="ReAct and Plan-and-Execute flowcharts">
+      <line x1="452" y1="14" x2="452" y2="546" stroke="#ddd2bb" stroke-width="1.2"/>
+      <text class="lab" x="20" y="22" font-size="13.5">① ReAct — reason · act · observe (the default loop)</text>
+      <text class="lab" x="470" y="22" font-size="13.5">② Plan-and-Execute — plan first, then run it</text>
+
+      <!-- ===== ReAct (cx=210) ===== -->
+      <rect x="120" y="40" width="180" height="30" rx="7" fill="url(#cardgrad)" stroke="#4a9eed"/><text class="t" x="210" y="60" text-anchor="middle" font-size="11.5">User query</text>
+      <rect x="120" y="84" width="180" height="30" rx="7" fill="url(#cardgrad)" stroke="#4a9eed"/><text class="t" x="210" y="104" text-anchor="middle" font-size="11.5">LLM brain</text>
+      <rect x="120" y="128" width="180" height="30" rx="7" fill="url(#cardgrad)" stroke="#f59e0b"/><text class="t" x="210" y="148" text-anchor="middle" font-size="11.5">Thought / reason</text>
+      <rect x="120" y="172" width="180" height="30" rx="7" fill="url(#cardgrad)" stroke="#8b5cf6"/><text class="t" x="210" y="192" text-anchor="middle" font-size="11.5">Action: pick tool</text>
+      <rect x="120" y="216" width="180" height="30" rx="7" fill="url(#cardgrad)" stroke="#14b8a6"/><text class="t" x="210" y="236" text-anchor="middle" font-size="11.5">Run tool · API/code</text>
+      <rect x="120" y="260" width="180" height="30" rx="7" fill="url(#cardgrad)" stroke="#f59e0b"/><text class="t" x="210" y="280" text-anchor="middle" font-size="11.5">Observation</text>
+      <polygon points="210,306 298,330 210,354 122,330" fill="url(#cardgrad)" stroke="#d6457a" stroke-width="1.3"/><text class="t" x="210" y="334" text-anchor="middle" font-size="11.5">Task done?</text>
+      <rect x="120" y="376" width="180" height="30" rx="7" fill="url(#cardgrad)" stroke="#22c55e"/><text class="t" x="210" y="396" text-anchor="middle" font-size="11.5">Final answer</text>
+      <line x1="210" y1="70" x2="210" y2="84" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="210" y1="114" x2="210" y2="128" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="210" y1="158" x2="210" y2="172" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="210" y1="202" x2="210" y2="216" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="210" y1="246" x2="210" y2="260" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="210" y1="290" x2="210" y2="306" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="210" y1="354" x2="210" y2="376" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <path d="M298,330 L348,330 L348,143 L300,143" fill="none" stroke="#4a9eed" stroke-width="1.5" marker-end="url(#ahb)"/>
+      <text class="cap" x="354" y="238" font-size="11" fill="#3f6fa6">iterate</text>
+      <text class="cap" x="306" y="322" font-size="10.5" fill="#b3402a">NO</text>
+      <text class="cap" x="220" y="370" font-size="10.5" fill="#2f8f4e">YES</text>
+
+      <!-- ===== Plan-and-Execute (cx=672) ===== -->
+      <rect x="578" y="40" width="188" height="30" rx="7" fill="url(#cardgrad)" stroke="#4a9eed"/><text class="t" x="672" y="60" text-anchor="middle" font-size="11.5">User goal</text>
+      <rect x="578" y="84" width="188" height="30" rx="7" fill="url(#cardgrad)" stroke="#4a9eed"/><text class="t" x="672" y="104" text-anchor="middle" font-size="11.5">Planner: decompose</text>
+      <rect x="578" y="128" width="188" height="30" rx="7" fill="url(#cardgrad)" stroke="#06b6d4"/><text class="t" x="672" y="148" text-anchor="middle" font-size="11.5">Step plan [1…N]</text>
+      <rect x="578" y="172" width="188" height="30" rx="7" fill="url(#cardgrad)" stroke="#8b5cf6"/><text class="t" x="672" y="192" text-anchor="middle" font-size="11.5">Executor agent</text>
+      <rect x="786" y="170" width="86" height="34" rx="7" fill="url(#cardgrad)" stroke="#14b8a6"/><text class="s" x="829" y="184" text-anchor="middle" font-size="9.5">Tools /</text><text class="s" x="829" y="196" text-anchor="middle" font-size="9.5">sub-agents</text>
+      <rect x="578" y="216" width="188" height="30" rx="7" fill="url(#cardgrad)" stroke="#f59e0b"/><text class="t" x="672" y="236" text-anchor="middle" font-size="11.5">Intermediate memory</text>
+      <polygon points="672,258 760,282 672,306 584,282" fill="url(#cardgrad)" stroke="#d6457a" stroke-width="1.3"/><text class="t" x="672" y="286" text-anchor="middle" font-size="11">All steps done?</text>
+      <rect x="470" y="267" width="96" height="30" rx="7" fill="url(#cardgrad)" stroke="#c0492b"/><text class="t" x="518" y="287" text-anchor="middle" font-size="11">Re-planner</text>
+      <rect x="578" y="330" width="188" height="30" rx="7" fill="url(#cardgrad)" stroke="#22c55e"/><text class="t" x="672" y="350" text-anchor="middle" font-size="11.5">Final answer</text>
+      <line x1="672" y1="70" x2="672" y2="84" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="672" y1="114" x2="672" y2="128" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="672" y1="158" x2="672" y2="172" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="672" y1="202" x2="672" y2="216" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="672" y1="246" x2="672" y2="258" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="672" y1="306" x2="672" y2="330" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="766" y1="187" x2="786" y2="187" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)" marker-start="url(#ah)"/>
+      <line x1="584" y1="282" x2="566" y2="282" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <path d="M518,267 L518,99 L578,99" fill="none" stroke="#c0492b" stroke-width="1.5" marker-end="url(#ah)"/>
+      <text class="cap" x="544" y="276" font-size="10.5" fill="#b3402a">NO</text>
+      <text class="cap" x="682" y="324" font-size="10.5" fill="#2f8f4e">YES</text>
+    </svg>
+    </div>
+  </section>
+
+  <section class="slide">
+    <h2>Production architectures, in motion <span class="k">architectures 4/5</span></h2>
+    <p class="lead">The two multi-step shapes: <b>Orchestrator–Worker</b> splits a job across specialist
+       agents and merges results; <b>Reflexion</b> grades its own output and retries with the lesson
+       written to memory.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 560" role="img" aria-label="Orchestrator-Worker and Reflexion flowcharts">
+      <line x1="452" y1="14" x2="452" y2="546" stroke="#ddd2bb" stroke-width="1.2"/>
+      <text class="lab" x="20" y="22" font-size="13.5">③ Multi-agent orchestrator–worker (supervisor)</text>
+      <text class="lab" x="470" y="22" font-size="13.5">④ Reflexion — self-critique + episodic memory</text>
+
+      <!-- ===== Orchestrator–Worker (cx=210) ===== -->
+      <rect x="130" y="40" width="160" height="30" rx="7" fill="url(#cardgrad)" stroke="#4a9eed"/><text class="t" x="210" y="60" text-anchor="middle" font-size="11.5">User request</text>
+      <rect x="60" y="86" width="300" height="34" rx="7" fill="url(#cardgrad)" stroke="#4a9eed"/><text class="t" x="210" y="107" text-anchor="middle" font-size="12">Orchestrator LLM</text>
+      <rect x="372" y="86" width="64" height="34" rx="7" fill="url(#cardgrad)" stroke="#f59e0b"/><text class="s" x="404" y="100" text-anchor="middle" font-size="9">Shared</text><text class="s" x="404" y="112" text-anchor="middle" font-size="9">memory</text>
+      <rect x="28" y="166" width="92" height="46" rx="8" fill="url(#cardgrad)" stroke="#8b5cf6"/><text class="t" x="74" y="186" text-anchor="middle" font-size="10.5">Research</text><text class="s" x="74" y="201" text-anchor="middle" font-size="9">agent</text>
+      <rect x="128" y="166" width="92" height="46" rx="8" fill="url(#cardgrad)" stroke="#14b8a6"/><text class="t" x="174" y="186" text-anchor="middle" font-size="10.5">Coding</text><text class="s" x="174" y="201" text-anchor="middle" font-size="9">agent</text>
+      <rect x="228" y="166" width="92" height="46" rx="8" fill="url(#cardgrad)" stroke="#e0457a"/><text class="t" x="274" y="186" text-anchor="middle" font-size="10.5">Data</text><text class="s" x="274" y="201" text-anchor="middle" font-size="9">analysis</text>
+      <rect x="328" y="166" width="92" height="46" rx="8" fill="url(#cardgrad)" stroke="#f59e0b"/><text class="t" x="374" y="186" text-anchor="middle" font-size="10.5">Summarizer</text><text class="s" x="374" y="201" text-anchor="middle" font-size="9">agent</text>
+      <rect x="96" y="262" width="264" height="32" rx="7" fill="url(#cardgrad)" stroke="#4a9eed"/><text class="t" x="228" y="283" text-anchor="middle" font-size="11.5">Result aggregator</text>
+      <rect x="148" y="320" width="160" height="30" rx="7" fill="url(#cardgrad)" stroke="#22c55e"/><text class="t" x="228" y="340" text-anchor="middle" font-size="11.5">Final response</text>
+      <line x1="210" y1="70" x2="210" y2="86" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="360" y1="103" x2="372" y2="103" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)" marker-start="url(#ah)"/>
+      <path d="M210,120 L74,160" fill="none" stroke="#8398ad" stroke-width="1.4" marker-end="url(#ah)"/>
+      <path d="M210,120 L174,160" fill="none" stroke="#8398ad" stroke-width="1.4" marker-end="url(#ah)"/>
+      <path d="M210,120 L274,160" fill="none" stroke="#8398ad" stroke-width="1.4" marker-end="url(#ah)"/>
+      <path d="M210,120 L374,160" fill="none" stroke="#8398ad" stroke-width="1.4" marker-end="url(#ah)"/>
+      <path d="M74,212 L210,258" fill="none" stroke="#8398ad" stroke-width="1.4" marker-end="url(#ah)"/>
+      <path d="M174,212 L222,258" fill="none" stroke="#8398ad" stroke-width="1.4" marker-end="url(#ah)"/>
+      <path d="M274,212 L240,258" fill="none" stroke="#8398ad" stroke-width="1.4" marker-end="url(#ah)"/>
+      <path d="M374,212 L250,258" fill="none" stroke="#8398ad" stroke-width="1.4" marker-end="url(#ah)"/>
+      <line x1="228" y1="294" x2="228" y2="320" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+
+      <!-- ===== Reflexion (cx=640) ===== -->
+      <rect x="552" y="40" width="176" height="30" rx="7" fill="url(#cardgrad)" stroke="#4a9eed"/><text class="t" x="640" y="60" text-anchor="middle" font-size="11.5">Task / goal</text>
+      <rect x="552" y="86" width="176" height="30" rx="7" fill="url(#cardgrad)" stroke="#4a9eed"/><text class="t" x="640" y="106" text-anchor="middle" font-size="11.5">Actor: generate</text>
+      <rect x="552" y="132" width="176" height="30" rx="7" fill="url(#cardgrad)" stroke="#14b8a6"/><text class="t" x="640" y="152" text-anchor="middle" font-size="11.5">Environment: run</text>
+      <rect x="552" y="178" width="176" height="30" rx="7" fill="url(#cardgrad)" stroke="#f59e0b"/><text class="t" x="640" y="198" text-anchor="middle" font-size="11.5">Evaluator: score</text>
+      <polygon points="640,222 720,244 640,266 560,244" fill="url(#cardgrad)" stroke="#d6457a" stroke-width="1.3"/><text class="t" x="640" y="248" text-anchor="middle" font-size="11.5">Success?</text>
+      <rect x="552" y="300" width="176" height="30" rx="7" fill="url(#cardgrad)" stroke="#22c55e"/><text class="t" x="640" y="320" text-anchor="middle" font-size="11.5">Task complete</text>
+      <rect x="744" y="170" width="132" height="38" rx="7" fill="url(#cardgrad)" stroke="#c0492b"/><text class="t" x="810" y="186" text-anchor="middle" font-size="10.5">Reflector LLM:</text><text class="s" x="810" y="200" text-anchor="middle" font-size="9.5">self-critique</text>
+      <rect x="744" y="222" width="132" height="38" rx="7" fill="url(#cardgrad)" stroke="#647588"/><text class="t" x="810" y="238" text-anchor="middle" font-size="10.5">Episodic memory:</text><text class="s" x="810" y="252" text-anchor="middle" font-size="9.5">store reflection</text>
+      <line x1="640" y1="70" x2="640" y2="86" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="640" y1="116" x2="640" y2="132" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="640" y1="162" x2="640" y2="178" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="640" y1="208" x2="640" y2="222" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="640" y1="266" x2="640" y2="300" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <path d="M720,244 L810,244 L810,208" fill="none" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <line x1="810" y1="208" x2="810" y2="222" stroke="#8398ad" stroke-width="1.5" marker-end="url(#ah)"/>
+      <path d="M744,241 L520,241 L520,101 L552,101" fill="none" stroke="#4a9eed" stroke-width="1.5" marker-end="url(#ahb)"/>
+      <text class="cap" x="730" y="236" font-size="10.5" fill="#b3402a">NO</text>
+      <text class="cap" x="650" y="290" font-size="10.5" fill="#2f8f4e">YES</text>
+      <text class="cap" x="474" y="158" font-size="10" fill="#3f6fa6">inject</text>
+      <text class="cap" x="474" y="171" font-size="10" fill="#3f6fa6">reflection</text>
+      <text class="cap" x="474" y="184" font-size="10" fill="#3f6fa6">next prompt</text>
+    </svg>
+    </div>
+  </section>
+
+  <section class="slide">
+    <h2>Which architecture for which agent? <span class="k">architectures 5/5</span></h2>
+    <p class="lead">The same patterns, mapped to real products. Most production agents <b>compose</b> two —
+       a control shape plus a quality loop. Start simple; escalate only when the task forces it.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 512" role="img" aria-label="Architecture-to-agent mapping">
+      <text class="cap" x="34" y="36" font-size="10.5">IF YOU'RE BUILDING…</text>
+      <text class="cap" x="250" y="36" font-size="10.5">REACH FOR</text>
+      <text class="cap" x="448" y="36" font-size="10.5">BECAUSE</text>
+      <text class="cap" x="702" y="36" font-size="10.5">FRAMEWORK FIT</text>
+      <line x1="30" y1="44" x2="870" y2="44" stroke="#d3c7ad" stroke-width="1.2"/>
+
+      <!-- R1 -->
+      <text class="lab" x="34" y="72" font-size="12.5">AEO / answer-engine agent</text>
+      <text x="250" y="72" font-size="11.5" fill="#2f6fae" font-weight="600">Plan-and-Execute</text><text x="250" y="88" font-size="10.5" fill="#9a6a12">+ score loop</text>
+      <text class="lab" x="448" y="72" font-size="11">audit → research → write → validate;</text><text class="lab" x="448" y="88" font-size="11">regenerate until the AEO score passes</text>
+      <text class="lab" x="702" y="72" font-size="11">LangGraph ·</text><text class="lab" x="702" y="88" font-size="11">Deep Agents (todos)</text>
+      <line x1="30" y1="104" x2="870" y2="104" stroke="#ece0c8"/>
+      <!-- R2 -->
+      <text class="lab" x="34" y="132" font-size="12.5">Code reviewer agent</text>
+      <text x="250" y="132" font-size="11.5" fill="#6d51c4" font-weight="600">Orchestrator–Worker</text><text x="250" y="148" font-size="10.5" fill="#2f8f4e">+ self-verify</text>
+      <text class="lab" x="448" y="132" font-size="11">parallel lenses (security · perf · style),</text><text class="lab" x="448" y="148" font-size="11">then adversarially drop false positives</text>
+      <text class="lab" x="702" y="132" font-size="11">LangGraph supervisor ·</text><text class="lab" x="702" y="148" font-size="11">Agno Teams · Deep Agents</text>
+      <line x1="30" y1="164" x2="870" y2="164" stroke="#ece0c8"/>
+      <!-- R3 -->
+      <text class="lab" x="34" y="192" font-size="12.5">Customer-support assistant</text>
+      <text x="250" y="192" font-size="11.5" fill="#9a6a12" font-weight="600">ReAct</text><text x="250" y="208" font-size="10.5" fill="#2f6fae">+ agentic RAG</text>
+      <text class="lab" x="448" y="192" font-size="11">dynamic KB / tool calls, route to a</text><text class="lab" x="448" y="208" font-size="11">specialist; short horizon</text>
+      <text class="lab" x="702" y="192" font-size="11">Agno ·</text><text class="lab" x="702" y="208" font-size="11">Google ADK</text>
+      <line x1="30" y1="224" x2="870" y2="224" stroke="#ece0c8"/>
+      <!-- R4 -->
+      <text class="lab" x="34" y="252" font-size="12.5">Deep research agent</text>
+      <text x="250" y="252" font-size="11.5" fill="#6d51c4" font-weight="600">Orchestrator–Worker</text><text x="250" y="268" font-size="10.5" fill="#6d51c4">(parallel)</text>
+      <text class="lab" x="448" y="252" font-size="11">decompose the question, run parallel</text><text class="lab" x="448" y="268" font-size="11">sub-researchers, then synthesize</text>
+      <text class="lab" x="702" y="252" font-size="11">Deep Agents ·</text><text class="lab" x="702" y="268" font-size="11">LangGraph</text>
+      <line x1="30" y1="284" x2="870" y2="284" stroke="#ece0c8"/>
+      <!-- R5 -->
+      <text class="lab" x="34" y="312" font-size="12.5">SWE / coding agent</text>
+      <text x="250" y="312" font-size="11.5" fill="#9a6a12" font-weight="600">ReAct</text><text x="250" y="328" font-size="10.5" fill="#2f8f4e">+ Reflexion (tests)</text>
+      <text class="lab" x="448" y="312" font-size="11">edit → run tests → reflect → retry;</text><text class="lab" x="448" y="328" font-size="11">long horizon needs todos + a filesystem</text>
+      <text class="lab" x="702" y="312" font-size="11">Deep Agents</text>
+      <line x1="30" y1="344" x2="870" y2="344" stroke="#ece0c8"/>
+      <!-- R6 -->
+      <text class="lab" x="34" y="372" font-size="12.5">Data-analysis agent</text>
+      <text x="250" y="372" font-size="11.5" fill="#2f6fae" font-weight="600">Plan-and-Execute</text><text x="250" y="388" font-size="10.5" fill="#e0457a">+ sandboxed code</text>
+      <text class="lab" x="448" y="372" font-size="11">plan the steps, run code in a sandbox,</text><text class="lab" x="448" y="388" font-size="11">iterate on the results</text>
+      <text class="lab" x="702" y="372" font-size="11">LangGraph ·</text><text class="lab" x="702" y="388" font-size="11">Deep Agents (sandbox)</text>
+      <line x1="30" y1="404" x2="870" y2="404" stroke="#ece0c8"/>
+      <!-- R7 -->
+      <text class="lab" x="34" y="432" font-size="12.5">Ops / Slack bot</text>
+      <text x="250" y="432" font-size="11.5" fill="#9a6a12" font-weight="600">ReAct</text><text x="250" y="448" font-size="10.5" fill="#857b63">or just a workflow</text>
+      <text class="lab" x="448" y="432" font-size="11">a few tool calls — don't add autonomy</text><text class="lab" x="448" y="448" font-size="11">you don't need</text>
+      <text class="lab" x="702" y="432" font-size="11">Agno ·</text><text class="lab" x="702" y="448" font-size="11">Google ADK</text>
+      <line x1="30" y1="464" x2="870" y2="464" stroke="#d3c7ad" stroke-width="1.2"/>
+      <text class="cap" x="450" y="492" text-anchor="middle" font-size="12">Escalation ladder: workflow → ReAct → add planning → add agents → add reflection — only as the task demands.</text>
     </svg>
     </div>
   </section>
@@ -349,16 +615,18 @@
 
   <section class="slide">
     <h2>ADK — orchestration &amp; multi-agent <span class="k">google adk 2/3</span></h2>
-    <p class="lead">Workflow agents compose sub-agents into deterministic shapes. They share one
-       <span style="font-family:ui-monospace,Menlo,monospace;color:#3f6fa6">InvocationContext</span>
-       — a shared session-state "whiteboard."</p>
+    <p class="lead">ADK 2.x orchestrates with a graph-based
+       <span style="font-family:ui-monospace,Menlo,monospace;color:#3f6fa6">Workflow</span> — agents wired by
+       <span style="font-family:ui-monospace,Menlo,monospace;color:#3f6fa6">edges</span>. The classic shapes —
+       sequential, parallel, loop — are just edge patterns. All sub-agents share one
+       <span style="font-family:ui-monospace,Menlo,monospace;color:#3f6fa6">InvocationContext</span> — a session-state "whiteboard."</p>
     <div class="fig">
-    <svg viewBox="0 0 900 400" role="img" aria-label="ADK workflow agents">
+    <svg viewBox="0 0 900 412" role="img" aria-label="ADK Workflow orchestration">
       <rect x="30" y="50" width="270" height="180" rx="14" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.4"/>
-      <text class="t" x="165" y="82" text-anchor="middle" font-size="16">SequentialAgent</text>
-      <text class="s" x="165" y="106" text-anchor="middle" font-size="13">an assembly line — runs</text>
-      <text class="s" x="165" y="124" text-anchor="middle" font-size="13">sub-agents in order; each</text>
-      <text class="s" x="165" y="142" text-anchor="middle" font-size="13">output feeds the next</text>
+      <text class="t" x="165" y="80" text-anchor="middle" font-size="16">Sequential — a chain</text>
+      <text class="m" x="165" y="102" text-anchor="middle" font-size="11.5" fill="#6cb0f2">edges=[("START", a, b)]</text>
+      <text class="s" x="165" y="124" text-anchor="middle" font-size="13">runs sub-agents in order;</text>
+      <text class="s" x="165" y="142" text-anchor="middle" font-size="13">each output feeds the next</text>
       <rect x="60" y="160" width="60" height="46" rx="8" fill="#0e1620" stroke="#2a3a4d"/><text class="s" x="90" y="188" text-anchor="middle" font-size="12">A</text>
       <rect x="135" y="160" width="60" height="46" rx="8" fill="#0e1620" stroke="#2a3a4d"/><text class="s" x="165" y="188" text-anchor="middle" font-size="12">B</text>
       <rect x="210" y="160" width="60" height="46" rx="8" fill="#0e1620" stroke="#2a3a4d"/><text class="s" x="240" y="188" text-anchor="middle" font-size="12">C</text>
@@ -366,25 +634,28 @@
       <line x1="195" y1="183" x2="208" y2="183" stroke="#8398ad" stroke-width="1.6" marker-end="url(#ah)"/>
 
       <rect x="315" y="50" width="270" height="180" rx="14" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.4"/>
-      <text class="t" x="450" y="82" text-anchor="middle" font-size="16">ParallelAgent</text>
-      <text class="s" x="450" y="106" text-anchor="middle" font-size="13">runs sub-agents at once</text>
-      <text class="s" x="450" y="124" text-anchor="middle" font-size="13">on distinct branches; all</text>
-      <text class="s" x="450" y="142" text-anchor="middle" font-size="13">share the session state</text>
+      <text class="t" x="450" y="80" text-anchor="middle" font-size="16">Parallel — fan-out</text>
+      <text class="m" x="450" y="102" text-anchor="middle" font-size="11.5" fill="#5fd28a">branch edges from START</text>
+      <text class="s" x="450" y="124" text-anchor="middle" font-size="13">runs sub-agents at once;</text>
+      <text class="s" x="450" y="142" text-anchor="middle" font-size="13">all share the session state</text>
       <rect x="345" y="160" width="64" height="46" rx="8" fill="#0e1620" stroke="#2a3a4d"/><text class="s" x="377" y="188" text-anchor="middle" font-size="12">A</text>
       <rect x="418" y="160" width="64" height="46" rx="8" fill="#0e1620" stroke="#2a3a4d"/><text class="s" x="450" y="188" text-anchor="middle" font-size="12">B</text>
       <rect x="491" y="160" width="64" height="46" rx="8" fill="#0e1620" stroke="#2a3a4d"/><text class="s" x="523" y="188" text-anchor="middle" font-size="12">C</text>
 
       <rect x="600" y="50" width="270" height="180" rx="14" fill="url(#cardgrad)" stroke="#f59e0b" stroke-width="1.4"/>
-      <text class="t" x="735" y="82" text-anchor="middle" font-size="16">LoopAgent</text>
-      <text class="s" x="735" y="106" text-anchor="middle" font-size="13">repeats sub-agents until</text>
-      <text class="s" x="735" y="124" text-anchor="middle" font-size="13">a condition is met or a</text>
-      <text class="s" x="735" y="142" text-anchor="middle" font-size="13">max-iterations cap hits</text>
+      <text class="t" x="735" y="80" text-anchor="middle" font-size="16">Loop — until done</text>
+      <text class="m" x="735" y="102" text-anchor="middle" font-size="11.5" fill="#f0b256">a cyclic edge</text>
+      <text class="s" x="735" y="124" text-anchor="middle" font-size="13">repeats sub-agents until a</text>
+      <text class="s" x="735" y="142" text-anchor="middle" font-size="13">condition / max-iterations</text>
       <rect x="660" y="158" width="150" height="48" rx="8" fill="#0e1620" stroke="#2a3a4d"/><text class="s" x="735" y="187" text-anchor="middle" font-size="12">step  ↺  until done</text>
 
-      <rect x="120" y="270" width="660" height="96" rx="13" fill="url(#cardgrad)" stroke="#365063" stroke-width="1.2"/>
-      <text class="t" x="450" y="300" text-anchor="middle" font-size="15.5">Multi-agent = an agent hierarchy</text>
-      <text class="s" x="450" y="326" text-anchor="middle" font-size="13.5">A parent LlmAgent lists sub_agents and can transfer/delegate to them. Sub-agents read &amp; write the</text>
-      <text class="s" x="450" y="346" text-anchor="middle" font-size="13.5">same shared session.state — so one agent's result becomes another's input within a single turn.</text>
+      <rect x="120" y="252" width="660" height="40" rx="10" fill="#0e1620" stroke="#2a3a4d" stroke-width="1"/>
+      <text class="s" x="450" y="277" text-anchor="middle" font-size="12.5">ADK 2.x's <tspan font-family="ui-monospace,Menlo,monospace" fill="#6cb0f2">Workflow(edges=[…])</tspan> replaced the deprecated SequentialAgent / ParallelAgent / LoopAgent — same shapes, one graph engine.</text>
+
+      <rect x="120" y="304" width="660" height="92" rx="13" fill="url(#cardgrad)" stroke="#365063" stroke-width="1.2"/>
+      <text class="t" x="450" y="332" text-anchor="middle" font-size="15.5">Multi-agent = an agent hierarchy</text>
+      <text class="s" x="450" y="356" text-anchor="middle" font-size="13.5">A parent LlmAgent lists sub_agents and can transfer/delegate to them. Sub-agents read &amp; write the</text>
+      <text class="s" x="450" y="376" text-anchor="middle" font-size="13.5">same shared session.state — so one agent's result becomes another's input within a single turn.</text>
     </svg>
     </div>
   </section>
@@ -565,7 +836,7 @@
   <div class="part"><h3>Part VI · Deep Agents</h3><div class="pl"></div></div>
 
   <section class="slide">
-    <h2>What makes an agent "deep" <span class="k">deep agents 1/3</span></h2>
+    <h2>What makes an agent "deep" <span class="k">deep agents 1/4</span></h2>
     <p class="lead">A "deep agent" is a normal tool-using agent plus four things that let it take on
        long, complex tasks. And the project is convention-based — drop files in, no registration.</p>
     <div class="fig">
@@ -605,7 +876,7 @@
   </section>
 
   <section class="slide">
-    <h2>The production middleware stack <span class="k">deep agents 2/3</span></h2>
+    <h2>The production middleware stack <span class="k">deep agents 2/4</span></h2>
     <p class="lead">One <span style="font-family:ui-monospace,Menlo,monospace;color:#7c3aed">create_deep_agent(...)</span>
        call assembles this entire stack onto a LangGraph graph — taken straight from the real
        <span style="font-family:ui-monospace,Menlo,monospace;color:#7c3aed">deepagents/graph.py</span>.
@@ -647,37 +918,120 @@
   </section>
 
   <section class="slide">
-    <h2>Backends &amp; the production engineering <span class="k">deep agents 3/3</span></h2>
-    <p class="lead">Two things make it production-grade: <b>pluggable backends</b> (where files/state/
-       execution live) and engineering you'd never think to build but that decides whether an
-       agent survives real traffic.</p>
+    <h2>Deep Agents — backends, storage &amp; memory <span class="k">deep agents 3/4</span></h2>
+    <p class="lead">Every file the agent touches flows through a <b>backend</b> — the one knob that turns
+       the same <span style="font-family:var(--mono);color:#b3502f">ls·read·write·edit·glob·grep</span>
+       tools into throwaway scratch or durable cross-session memory. Six ship in deepagents 0.6.8.</p>
     <div class="fig">
-    <svg viewBox="0 0 900 430" role="img" aria-label="Deep Agents backends and production internals">
-      <text class="lab" x="30" y="34" font-size="14.5">pluggable backends — swap where things live, no rewrite</text>
-      <rect x="30" y="44" width="130" height="56" rx="11" fill="url(#cardgrad)" stroke="#4a9eed"/><text class="t" x="95" y="70" text-anchor="middle" font-size="13.5">State</text><text class="s" x="95" y="88" text-anchor="middle" font-size="11.5">in graph state</text>
-      <rect x="172" y="44" width="130" height="56" rx="11" fill="url(#cardgrad)" stroke="#22c55e"/><text class="t" x="237" y="70" text-anchor="middle" font-size="13.5">Store</text><text class="s" x="237" y="88" text-anchor="middle" font-size="11.5">long-term</text>
-      <rect x="314" y="44" width="130" height="56" rx="11" fill="url(#cardgrad)" stroke="#06b6d4"/><text class="t" x="379" y="70" text-anchor="middle" font-size="13.5">Filesystem</text><text class="s" x="379" y="88" text-anchor="middle" font-size="11.5">real disk</text>
-      <rect x="456" y="44" width="130" height="56" rx="11" fill="url(#cardgrad)" stroke="#ef4444"/><text class="t" x="521" y="70" text-anchor="middle" font-size="13.5">Sandbox</text><text class="s" x="521" y="88" text-anchor="middle" font-size="11.5">safe execute</text>
-      <rect x="598" y="44" width="130" height="56" rx="11" fill="url(#cardgrad)" stroke="#8b5cf6"/><text class="t" x="663" y="70" text-anchor="middle" font-size="13.5">Composite</text><text class="s" x="663" y="88" text-anchor="middle" font-size="11.5">route paths</text>
-      <rect x="740" y="44" width="130" height="56" rx="11" fill="url(#cardgrad)" stroke="#f59e0b"/><text class="t" x="805" y="70" text-anchor="middle" font-size="13.5">Context Hub</text><text class="s" x="805" y="88" text-anchor="middle" font-size="11.5">hosted memory</text>
+    <svg viewBox="0 0 900 600" role="img" aria-label="Deep Agents backends, storage and memory">
+      <!-- ===== backend table ===== -->
+      <text class="lab" x="30" y="20" font-size="14.5">the six backends — where a file actually lives</text>
+      <text class="cap" x="58" y="46" font-size="10.5">BACKEND</text>
+      <text class="cap" x="300" y="46" font-size="10.5">WHERE FILES LIVE</text>
+      <text class="cap" x="662" y="46" font-size="10.5">SCOPE / LIFETIME</text>
+      <line x1="30" y1="54" x2="870" y2="54" stroke="#d3c7ad" stroke-width="1.2"/>
 
-      <text class="lab" x="30" y="138" font-size="14.5">production engineering (verified in the source)</text>
-      <rect x="30" y="148" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
-      <text class="t" x="48" y="176" font-size="14">O(N&#178;) → O(N) checkpoints</text><text class="s" x="48" y="200" font-size="12.5">a delta channel keeps long runs</text><text class="s" x="48" y="216" font-size="12.5">from blowing up storage</text>
-      <rect x="315" y="148" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
-      <text class="t" x="333" y="176" font-size="14">Permissions</text><text class="s" x="333" y="200" font-size="12.5">every tool call: allow · deny ·</text><text class="s" x="333" y="216" font-size="12.5">interrupt — first rule wins</text>
-      <rect x="600" y="148" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
-      <text class="t" x="618" y="176" font-size="14">Harness profiles</text><text class="s" x="618" y="200" font-size="12.5">prompts &amp; middleware auto-tuned</text><text class="s" x="618" y="216" font-size="12.5">to the model you pick</text>
-      <rect x="30" y="238" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
-      <text class="t" x="48" y="266" font-size="14">Human-in-the-loop</text><text class="s" x="48" y="290" font-size="12.5">durable interrupts — pause for</text><text class="s" x="48" y="306" font-size="12.5">approval, resume later</text>
-      <rect x="315" y="238" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
-      <text class="t" x="333" y="266" font-size="14">Security can't be stripped</text><text class="s" x="333" y="290" font-size="12.5">filesystem + subagent middleware</text><text class="s" x="333" y="306" font-size="12.5">are non-removable</text>
-      <rect x="600" y="238" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
-      <text class="t" x="618" y="266" font-size="14">Auto-observable</text><text class="s" x="618" y="290" font-size="12.5">every run self-tags as deepagents</text><text class="s" x="618" y="306" font-size="12.5">in LangSmith</text>
+      <circle cx="42" cy="82" r="5" fill="#4a9eed"/>
+      <text class="lab" style="font-family:var(--mono)" x="58" y="86" font-size="12.5">StateBackend</text>
+      <text class="cap" x="172" y="86" font-size="10">default</text>
+      <text class="lab" x="300" y="86" font-size="12">LangGraph agent state, checkpointed</text>
+      <text class="lab" x="662" y="86" font-size="12">thread · ephemeral</text>
+      <line x1="30" y1="104" x2="870" y2="104" stroke="#ece0c8"/>
 
-      <rect x="30" y="334" width="840" height="74" rx="13" fill="url(#cardgrad)" stroke="#8b5cf6" stroke-width="1.3"/>
-      <text class="t" x="450" y="362" text-anchor="middle" font-size="14.5">Multi-tenancy &amp; auth, built in</text>
-      <text class="s" x="450" y="388" text-anchor="middle" font-size="13">scoped threads · per-user sandboxes · RBAC — @auth.authenticate validates identity, @auth.on filters resources by owner</text>
+      <circle cx="42" cy="124" r="5" fill="#22c55e"/>
+      <text class="lab" style="font-family:var(--mono)" x="58" y="128" font-size="12.5">StoreBackend</text>
+      <text class="lab" x="300" y="128" font-size="12">LangGraph BaseStore, namespaced</text>
+      <text class="lab" x="662" y="128" font-size="12">cross-thread · persistent</text>
+      <line x1="30" y1="146" x2="870" y2="146" stroke="#ece0c8"/>
+
+      <circle cx="42" cy="166" r="5" fill="#06b6d4"/>
+      <text class="lab" style="font-family:var(--mono)" x="58" y="170" font-size="12.5">ContextHubBackend</text>
+      <text class="lab" x="300" y="170" font-size="12">LangSmith Hub repo (versioned commits)</text>
+      <text class="lab" x="662" y="170" font-size="12">durable · shareable</text>
+      <line x1="30" y1="188" x2="870" y2="188" stroke="#ece0c8"/>
+
+      <circle cx="42" cy="208" r="5" fill="#f59e0b"/>
+      <text class="lab" style="font-family:var(--mono)" x="58" y="212" font-size="12.5">FilesystemBackend</text>
+      <text class="lab" x="300" y="212" font-size="12">the real disk, actual paths</text>
+      <text class="lab" x="662" y="212" font-size="12">host machine</text>
+      <line x1="30" y1="230" x2="870" y2="230" stroke="#ece0c8"/>
+
+      <circle cx="42" cy="250" r="5" fill="#c0492b"/>
+      <text class="lab" style="font-family:var(--mono)" x="58" y="254" font-size="12.5">LocalShellBackend</text>
+      <text class="lab" x="300" y="254" font-size="12">disk + execute() — no sandbox</text>
+      <text x="662" y="254" font-size="12" fill="#b3402a" font-weight="600">host + shell ⚠</text>
+      <line x1="30" y1="272" x2="870" y2="272" stroke="#ece0c8"/>
+
+      <circle cx="42" cy="292" r="5" fill="#8b5cf6"/>
+      <text class="lab" style="font-family:var(--mono)" x="58" y="296" font-size="12.5">CompositeBackend</text>
+      <text class="lab" x="300" y="296" font-size="12">routes by path-prefix → other backends</text>
+      <text class="lab" x="662" y="296" font-size="12">the orchestrator</text>
+      <line x1="30" y1="314" x2="870" y2="314" stroke="#d3c7ad" stroke-width="1.2"/>
+
+      <!-- ===== short vs long term routing ===== -->
+      <text class="lab" x="30" y="350" font-size="14">short-term ↔ long-term — route paths to backends</text>
+      <rect x="118" y="364" width="200" height="40" rx="10" fill="url(#cardgrad)" stroke="#8b5cf6" stroke-width="1.3"/>
+      <text class="t" x="218" y="383" text-anchor="middle" font-size="12.5">CompositeBackend</text>
+      <text class="s" x="218" y="397" text-anchor="middle" font-size="10">routes by path prefix</text>
+      <path d="M196,404 L120,450" fill="none" stroke="#8398ad" stroke-width="1.6" marker-end="url(#ah)"/>
+      <path d="M240,404 L322,450" fill="none" stroke="#8398ad" stroke-width="1.6" marker-end="url(#ah)"/>
+
+      <rect x="30" y="452" width="182" height="98" rx="11" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.3"/>
+      <text class="t" x="46" y="476" font-size="12.5">StateBackend</text>
+      <text class="m" x="46" y="494" font-size="11">default · "/"</text>
+      <text x="46" y="514" font-size="10.5" fill="#5aa6f2" font-weight="700">SHORT-TERM</text>
+      <text class="s" x="46" y="532" font-size="10.5">thread scratch — gone</text>
+      <text class="s" x="46" y="545" font-size="10.5">when the thread ends</text>
+
+      <rect x="224" y="452" width="200" height="98" rx="11" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.3"/>
+      <text class="t" x="240" y="476" font-size="12.5">Store / ContextHub</text>
+      <text class="m" x="240" y="494" font-size="11">route · "/memories/"</text>
+      <text x="240" y="514" font-size="10.5" fill="#3ecf6b" font-weight="700">LONG-TERM</text>
+      <text class="s" x="240" y="532" font-size="10.5">survives across threads,</text>
+      <text class="s" x="240" y="545" font-size="10.5">sessions &amp; users</text>
+
+      <!-- ===== verified code + ContextHub callout ===== -->
+      <rect x="450" y="356" width="420" height="130" rx="11" fill="#0e1620" stroke="#2a3a4d" stroke-width="1"/>
+      <text x="466" y="376" font-size="10.5" fill="#7d8ea0">the verified pattern — langchain email-agent</text>
+      <text class="m" x="466" y="398" font-size="12">CompositeBackend(</text>
+      <text class="m" x="466" y="418" font-size="12">&#160;&#160;default=StateBackend(),<tspan fill="#7fb88a"> # short-term "/"</tspan></text>
+      <text class="m" x="466" y="438" font-size="12">&#160;&#160;routes={"/memories/":</text>
+      <text class="m" x="466" y="458" font-size="12">&#160;&#160;&#160;&#160;ContextHubBackend("-/email-agent")},<tspan fill="#7fb88a"> # long-term</tspan></text>
+      <text class="m" x="466" y="478" font-size="12">)</text>
+
+      <rect x="450" y="502" width="420" height="86" rx="11" fill="none" stroke="#c0492b" stroke-width="1.3"/>
+      <text class="lab" x="468" y="526" font-size="13" font-weight="700">What is ContextHub?</text>
+      <text class="lab" x="468" y="547" font-size="11.5">A LangSmith-native filesystem — the agent's files become</text>
+      <text class="lab" x="468" y="564" font-size="11.5">version-controlled commits in a Hub repo: durable, shareable,</text>
+      <text class="lab" x="468" y="581" font-size="11.5">no separate database to wire up.</text>
+    </svg>
+    </div>
+  </section>
+
+  <section class="slide">
+    <h2>Deep Agents — the production engineering <span class="k">deep agents 4/4</span></h2>
+    <p class="lead">Beyond backends, a layer of internals you'd never think to build but that decide
+       whether an agent survives real traffic — all pre-wired by one
+       <span style="font-family:var(--mono);color:#b3502f">create_deep_agent(...)</span> call, all
+       verifiable in the deepagents 0.6.8 source.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 312" role="img" aria-label="Deep Agents production engineering">
+      <rect x="30" y="20" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
+      <text class="t" x="48" y="48" font-size="14">O(N&#178;) → O(N) checkpoints</text><text class="s" x="48" y="72" font-size="12.5">a delta channel keeps long runs</text><text class="s" x="48" y="88" font-size="12.5">from blowing up storage</text>
+      <rect x="315" y="20" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
+      <text class="t" x="333" y="48" font-size="14">Permissions</text><text class="s" x="333" y="72" font-size="12.5">every tool call: allow · deny ·</text><text class="s" x="333" y="88" font-size="12.5">interrupt — first rule wins</text>
+      <rect x="600" y="20" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
+      <text class="t" x="618" y="48" font-size="14">Harness profiles</text><text class="s" x="618" y="72" font-size="12.5">prompts &amp; middleware auto-tuned</text><text class="s" x="618" y="88" font-size="12.5">to the model you pick</text>
+      <rect x="30" y="110" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
+      <text class="t" x="48" y="138" font-size="14">Human-in-the-loop</text><text class="s" x="48" y="162" font-size="12.5">durable interrupts — pause for</text><text class="s" x="48" y="178" font-size="12.5">approval, resume later</text>
+      <rect x="315" y="110" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
+      <text class="t" x="333" y="138" font-size="14">Security can't be stripped</text><text class="s" x="333" y="162" font-size="12.5">filesystem + subagent middleware</text><text class="s" x="333" y="178" font-size="12.5">are non-removable</text>
+      <rect x="600" y="110" width="270" height="78" rx="12" fill="url(#cardgrad)" stroke="#365063"/>
+      <text class="t" x="618" y="138" font-size="14">Auto-observable</text><text class="s" x="618" y="162" font-size="12.5">every run self-tags as deepagents</text><text class="s" x="618" y="178" font-size="12.5">in LangSmith</text>
+
+      <rect x="30" y="206" width="840" height="74" rx="13" fill="url(#cardgrad)" stroke="#8b5cf6" stroke-width="1.3"/>
+      <text class="t" x="450" y="234" text-anchor="middle" font-size="14.5">Multi-tenancy &amp; auth, built in</text>
+      <text class="s" x="450" y="260" text-anchor="middle" font-size="13">scoped threads · per-user sandboxes · RBAC — @auth.authenticate validates identity, @auth.on filters resources by owner</text>
     </svg>
     </div>
   </section>
@@ -686,7 +1040,7 @@
   <div class="part"><h3>Part VII · Agno</h3><div class="pl"></div></div>
 
   <section class="slide">
-    <h2>Agno — Agent OS in a constructor <span class="k">agno 1/2</span></h2>
+    <h2>Agno — Agent OS in a constructor <span class="k">agno 1/3</span></h2>
     <p class="lead">Agno's atomic unit is the <i>Agent</i>: a model with instructions and tools. Its
        superpower is that storage, memory, and knowledge are <b>keyword arguments</b>, not plumbing.</p>
     <div class="fig">
@@ -724,7 +1078,7 @@
   </section>
 
   <section class="slide">
-    <h2>Agno — teams, workflows &amp; AgentOS <span class="k">agno 2/2</span></h2>
+    <h2>Agno — teams, workflows &amp; AgentOS <span class="k">agno 2/3</span></h2>
     <p class="lead">Agno composes hierarchically and ships itself as a runtime. Three abstractions
        stack: Agent → Team → Workflow, all served by AgentOS.</p>
     <div class="fig">
@@ -755,6 +1109,89 @@
       <text class="s" x="450" y="278" text-anchor="middle" font-size="13.5">wraps any agent/team/workflow as a FastAPI service: sessions, memory, run history, audit logs,</text>
       <text class="s" x="450" y="298" text-anchor="middle" font-size="13.5">a control plane — deploy on any container host (Docker · Railway · AWS · GCP).</text>
       <text class="cap" x="450" y="352" text-anchor="middle" font-size="13.5">Model-agnostic throughout — 20+ providers. Swap the model line; the whole stack keeps working.</text>
+    </svg>
+    </div>
+  </section>
+
+  <section class="slide">
+    <h2>Agno — the AgentOS architecture <span class="k">agno 3/3</span></h2>
+    <p class="lead">"Build your product, not infrastructure." Wrap any agent / team / workflow and you
+       get <b>AgentOS</b>: a FastAPI runtime with 50+ SSE-streaming endpoints, plus a browser
+       control plane — all running in <b>your</b> cloud, on <b>your</b> database.</p>
+    <div class="fig">
+    <svg viewBox="0 0 900 644" role="img" aria-label="Agno AgentOS architecture">
+      <!-- top row: control plane + your app -->
+      <rect x="70" y="34" width="340" height="66" rx="13" fill="url(#cardgrad)" stroke="#06b6d4" stroke-width="1.4"/>
+      <text class="t" x="240" y="62" text-anchor="middle" font-size="15.5">Control Plane</text>
+      <text class="m" x="240" y="85" text-anchor="middle" font-size="13" fill="#3fc6dd">os.agno.com — browser UI</text>
+      <rect x="490" y="34" width="340" height="66" rx="13" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.4"/>
+      <text class="t" x="660" y="62" text-anchor="middle" font-size="15.5">Your app</text>
+      <text class="s" x="660" y="85" text-anchor="middle" font-size="13">the AI products you ship</text>
+
+      <!-- connectors into runtime -->
+      <line x1="240" y1="100" x2="240" y2="138" stroke="#8398ad" stroke-width="1.8" marker-end="url(#ah)"/>
+      <line x1="660" y1="100" x2="660" y2="138" stroke="#8398ad" stroke-width="1.8" marker-end="url(#ah)"/>
+      <text class="cap" x="450" y="124" text-anchor="middle" font-size="12.5" fill="#2aa7bd">both connect straight to YOUR runtime — private by design, no data leaves your cloud</text>
+
+      <!-- AgentOS runtime container -->
+      <rect x="70" y="140" width="760" height="322" rx="16" fill="#22c55e" opacity="0.06"/>
+      <rect x="70" y="140" width="760" height="322" rx="16" fill="none" stroke="#22c55e" stroke-width="1.6"/>
+      <text class="t" x="92" y="168" font-size="15.5">AgentOS Runtime</text>
+      <text class="s" x="248" y="168" font-size="13">— a FastAPI service · 50+ endpoints · SSE streaming</text>
+
+      <!-- API endpoints sub-box -->
+      <rect x="92" y="182" width="608" height="106" rx="12" fill="#0e1620" stroke="#2a3a4d" stroke-width="1"/>
+      <text class="lab" x="110" y="204" font-size="13" fill="#9aa9b8">API Endpoints — the three primitives</text>
+      <rect x="106" y="214" width="184" height="60" rx="10" fill="url(#cardgrad)" stroke="#22c55e" stroke-width="1.3"/>
+      <text class="t" x="198" y="240" text-anchor="middle" font-size="14.5">Agents</text>
+      <text class="s" x="198" y="260" text-anchor="middle" font-size="11.5">model + tools, decides</text>
+      <rect x="304" y="214" width="184" height="60" rx="10" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.3"/>
+      <text class="t" x="396" y="240" text-anchor="middle" font-size="14.5">Teams</text>
+      <text class="s" x="396" y="260" text-anchor="middle" font-size="11.5">many agents, a leader</text>
+      <rect x="502" y="214" width="186" height="60" rx="10" fill="url(#cardgrad)" stroke="#8b5cf6" stroke-width="1.3"/>
+      <text class="t" x="595" y="240" text-anchor="middle" font-size="14.5">Workflows</text>
+      <text class="s" x="595" y="260" text-anchor="middle" font-size="11.5">deterministic paths</text>
+
+      <!-- learnings + knowledge -->
+      <rect x="92" y="300" width="298" height="58" rx="11" fill="url(#cardgrad)" stroke="#f59e0b" stroke-width="1.2"/>
+      <text class="t" x="112" y="326" font-size="14.5">Learnings</text>
+      <text class="s" x="112" y="346" font-size="11.5">user-specific facts the agent extracts &amp; recalls</text>
+      <rect x="402" y="300" width="298" height="58" rx="11" fill="url(#cardgrad)" stroke="#8b5cf6" stroke-width="1.2"/>
+      <text class="t" x="422" y="326" font-size="14.5">Knowledge</text>
+      <text class="s" x="422" y="346" font-size="11.5">RAG over your documents · hybrid search</text>
+
+      <!-- storage layer -->
+      <rect x="92" y="370" width="608" height="56" rx="11" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.2"/>
+      <text class="t" x="112" y="396" font-size="14.5">Storage layer</text>
+      <text class="s" x="112" y="415" font-size="11.5">persists sessions · run history · audit logs — one swappable interface over your DB</text>
+
+      <!-- security column -->
+      <rect x="712" y="182" width="98" height="244" rx="12" fill="url(#cardgrad)" stroke="#647588" stroke-width="1.3"/>
+      <path d="M752,222 a9,9 0 0,1 18,0 v8" fill="none" stroke="#b6c2cf" stroke-width="2"/>
+      <rect x="748" y="230" width="26" height="20" rx="4" fill="#0e1620" stroke="#b6c2cf" stroke-width="1.4"/>
+      <circle cx="761" cy="240" r="2.4" fill="#b6c2cf"/>
+      <text class="t" x="761" y="282" text-anchor="middle" font-size="14">Security</text>
+      <text class="s" x="761" y="316" text-anchor="middle" font-size="11">JWT-based</text>
+      <text class="s" x="761" y="332" text-anchor="middle" font-size="11">RBAC</text>
+      <text class="s" x="761" y="362" text-anchor="middle" font-size="11">isolated</text>
+      <text class="s" x="761" y="378" text-anchor="middle" font-size="11">sessions</text>
+      <text class="s" x="761" y="408" text-anchor="middle" font-size="11">audit logs</text>
+
+      <!-- database + vector store -->
+      <line x1="300" y1="462" x2="300" y2="486" stroke="#8398ad" stroke-width="1.8" marker-end="url(#ah)"/>
+      <line x1="600" y1="462" x2="600" y2="486" stroke="#8398ad" stroke-width="1.8" marker-end="url(#ah)"/>
+      <rect x="70" y="488" width="370" height="58" rx="12" fill="url(#cardgrad)" stroke="#4a9eed" stroke-width="1.3"/>
+      <text class="t" x="92" y="514" font-size="14.5">Database</text>
+      <text class="s" x="92" y="533" font-size="11.5">sessions · memory · learnings · traces</text>
+      <rect x="460" y="488" width="370" height="58" rx="12" fill="url(#cardgrad)" stroke="#8b5cf6" stroke-width="1.3"/>
+      <text class="t" x="482" y="514" font-size="14.5">Vector Store</text>
+      <text class="s" x="482" y="533" font-size="11.5">knowledge embeddings · 20+ stores supported</text>
+
+      <!-- models bar -->
+      <line x1="450" y1="608" x2="450" y2="584" stroke="#8398ad" stroke-width="1.8" marker-end="url(#ah)"/>
+      <rect x="70" y="610" width="760" height="30" rx="9" fill="#0e1620" stroke="#2a3a4d" stroke-width="1"/>
+      <text class="t" x="92" y="630" font-size="13">Models</text>
+      <text class="s" x="450" y="630" text-anchor="middle" font-size="12">model-agnostic — OpenAI · Anthropic · Gemini · open-source · 20+ providers</text>
     </svg>
     </div>
   </section>
@@ -887,14 +1324,14 @@
         <text class="lab" x="46" y="410" text-anchor="start" font-size="13">Managed deploy target</text>
         <text x="393" y="410" fill="#5aa6f2">LangSmith</text><text x="531" y="410" fill="#5aa6f2">LangSmith</text><text x="665" y="410" fill="#e0a13a">Vertex</text><text x="802" y="410" fill="#e0a13a">AgentOS</text>
       </g>
-      <line x1="30" y1="120" x2="870" y2="120" stroke="#e7ebf0"/>
-      <line x1="30" y1="158" x2="870" y2="158" stroke="#e7ebf0"/>
-      <line x1="30" y1="196" x2="870" y2="196" stroke="#e7ebf0"/>
-      <line x1="30" y1="234" x2="870" y2="234" stroke="#e7ebf0"/>
-      <line x1="30" y1="272" x2="870" y2="272" stroke="#e7ebf0"/>
-      <line x1="30" y1="310" x2="870" y2="310" stroke="#e7ebf0"/>
-      <line x1="30" y1="348" x2="870" y2="348" stroke="#e7ebf0"/>
-      <line x1="30" y1="386" x2="870" y2="386" stroke="#e7ebf0"/>
+      <line x1="30" y1="120" x2="870" y2="120" stroke="#ddd2bb"/>
+      <line x1="30" y1="158" x2="870" y2="158" stroke="#ddd2bb"/>
+      <line x1="30" y1="196" x2="870" y2="196" stroke="#ddd2bb"/>
+      <line x1="30" y1="234" x2="870" y2="234" stroke="#ddd2bb"/>
+      <line x1="30" y1="272" x2="870" y2="272" stroke="#ddd2bb"/>
+      <line x1="30" y1="310" x2="870" y2="310" stroke="#ddd2bb"/>
+      <line x1="30" y1="348" x2="870" y2="348" stroke="#ddd2bb"/>
+      <line x1="30" y1="386" x2="870" y2="386" stroke="#ddd2bb"/>
       <text class="cap" x="450" y="450" text-anchor="middle" font-size="13.5">Deep Agents = LangGraph's durability + ADK/Agno's batteries — assembled, model-agnostic, and deployable.</text>
     </svg>
     </div>
@@ -908,18 +1345,18 @@
     <svg viewBox="0 0 900 460" role="img" aria-label="Why Deep Agents is production grade">
       <text class="lab" x="30" y="34" font-size="14.5">from scratch, you would build &amp; maintain…</text>
       <g font-size="14">
-        <text x="48" y="74" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="70" y="74" font-size="13.5">planning / to-do tracking for long tasks</text>
-        <text x="48" y="104" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="70" y="104" font-size="13.5">a virtual filesystem to offload context</text>
-        <text x="48" y="134" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="70" y="134" font-size="13.5">subagents with isolated context windows</text>
-        <text x="48" y="164" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="70" y="164" font-size="13.5">auto-summarization when history grows</text>
-        <text x="48" y="194" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="70" y="194" font-size="13.5">tool-call repair so malformed calls don't crash</text>
-        <text x="48" y="224" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="70" y="224" font-size="13.5">human-in-the-loop approval, durably resumable</text>
-        <text x="468" y="74" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="490" y="74" font-size="13.5">a sandbox so shell/code runs safely</text>
-        <text x="468" y="104" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="490" y="104" font-size="13.5">permissions: allow / deny / escalate per tool</text>
-        <text x="468" y="134" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="490" y="134" font-size="13.5">per-model prompt &amp; middleware tuning</text>
-        <text x="468" y="164" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="490" y="164" font-size="13.5">prompt caching for cost &amp; latency</text>
-        <text x="468" y="194" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="490" y="194" font-size="13.5">O(N²)→O(N) checkpoint growth at scale</text>
-        <text x="468" y="224" fill="#3ecf6b" font-weight="700">✓</text><text class="s" x="490" y="224" font-size="13.5">multi-tenancy, auth, and observability</text>
+        <text x="48" y="74" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="70" y="74" font-size="13.5">planning / to-do tracking for long tasks</text>
+        <text x="48" y="104" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="70" y="104" font-size="13.5">a virtual filesystem to offload context</text>
+        <text x="48" y="134" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="70" y="134" font-size="13.5">subagents with isolated context windows</text>
+        <text x="48" y="164" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="70" y="164" font-size="13.5">auto-summarization when history grows</text>
+        <text x="48" y="194" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="70" y="194" font-size="13.5">tool-call repair so malformed calls don't crash</text>
+        <text x="48" y="224" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="70" y="224" font-size="13.5">human-in-the-loop approval, durably resumable</text>
+        <text x="468" y="74" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="490" y="74" font-size="13.5">a sandbox so shell/code runs safely</text>
+        <text x="468" y="104" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="490" y="104" font-size="13.5">permissions: allow / deny / escalate per tool</text>
+        <text x="468" y="134" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="490" y="134" font-size="13.5">per-model prompt &amp; middleware tuning</text>
+        <text x="468" y="164" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="490" y="164" font-size="13.5">prompt caching for cost &amp; latency</text>
+        <text x="468" y="194" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="490" y="194" font-size="13.5">O(N²)→O(N) checkpoint growth at scale</text>
+        <text x="468" y="224" fill="#2f8f4e" font-weight="700">✓</text><text class="lab" x="490" y="224" font-size="13.5">multi-tenancy, auth, and observability</text>
       </g>
       <rect x="30" y="256" width="840" height="80" rx="14" fill="url(#cardgrad)" stroke="#8b5cf6" stroke-width="1.6"/>
       <text class="t" x="450" y="288" text-anchor="middle" font-size="16">…all of that is one create_deep_agent(...) call.</text>
@@ -931,8 +1368,39 @@
     </div>
   </section>
 
-  <footer>Verified against deepagents 0.6.8 · langgraph 1.2.4 · google-adk 2.2.0 · agno 2.6.12 · langsmith 0.8.9 — June 2026</footer>
+  <footer>
+    <div class="rule"></div>
+    <div>deepagents 0.6.8 · langgraph 1.2.4 · google-adk 2.2.0 · agno 2.6.12 · langsmith 0.8.9</div>
+    <div class="cz">— end of dossier · compiled June 2026 —</div>
+  </footer>
 
 </div>
+
+<script>
+(function(){
+  var pg=document.getElementById('pg');
+  function onScroll(){
+    var h=document.documentElement;
+    var max=h.scrollHeight-h.clientHeight;
+    var p=max>0?h.scrollTop/max:0;
+    if(pg)pg.style.width=(Math.max(0,Math.min(1,p))*100).toFixed(2)+'%';
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll);
+  onScroll();
+
+  var els=document.querySelectorAll('.slide,.part');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add('reveal'); io.unobserve(e.target); }
+      });
+    },{rootMargin:'0px 0px -8% 0px',threshold:0.08});
+    els.forEach(function(el){ io.observe(el); });
+  } else {
+    els.forEach(function(el){ el.classList.add('reveal'); });
+  }
+})();
+</script>
 </body>
 </html>

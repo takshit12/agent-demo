@@ -1,10 +1,12 @@
-"""LangSmith — tracing (Workshop Segment 6A).
+"""LangSmith — tracing the research assistant (Workshop Segment 6A).
 
-With LANGSMITH_TRACING=true + LANGSMITH_API_KEY set, LangChain/LangGraph runs auto-trace.
+The shared workshop use case: a research assistant powered by live web search (Tavily).
+With LANGSMITH_TRACING=true + LANGSMITH_API_KEY set, LangChain/LangGraph runs auto-trace,
+so every web_search tool call and LLM step shows up in the trace tree.
 Also shows @traceable for any function and wrap_openai for the raw OpenAI client.
 
 Run:
-    python trace_demo.py     # needs OPENAI_API_KEY + LANGSMITH_API_KEY
+    python trace_demo.py     # needs OPENAI_API_KEY + LANGSMITH_API_KEY + TAVILY_API_KEY
 Then open https://smith.langchain.com -> project 'agents-workshop'.
 """
 
@@ -22,18 +24,37 @@ import openai
 from langchain_core.messages import HumanMessage
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
-from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent
 from langsmith import traceable
 from langsmith.wrappers import wrap_openai
+from tavily import TavilyClient
+
+_tavily = TavilyClient()  # reads TAVILY_API_KEY from the environment
 
 
 @tool
-def get_weather(city: str) -> str:
-    """Get the current weather for a given city (mock)."""
-    return f"{city}: 28C, light clouds"
+def web_search(query: str) -> str:
+    """Search the web for current information about a query and return the top results."""
+    try:
+        resp = _tavily.search(query, max_results=3, include_answer=True)
+        lines = []
+        if resp.get("answer"):
+            lines.append(resp["answer"])
+        for r in resp.get("results", []):
+            lines.append(f"- {r['title']}: {r['content'][:200].strip()} ({r['url']})")
+        return "\n".join(lines) if lines else "No results found."
+    except Exception as e:
+        return f"(web search unavailable: {type(e).__name__})"
 
 
-agent = create_react_agent(model=ChatOpenAI(model="gpt-4o-mini", temperature=0), tools=[get_weather])
+agent = create_agent(
+    model=ChatOpenAI(model="gpt-4o-mini", temperature=0),
+    tools=[web_search],
+    system_prompt=(
+        "You are a research assistant. Use the web_search tool to find current, "
+        "factual information, then answer concisely and cite your sources."
+    ),
+)
 
 
 @traceable(name="my_custom_function")
@@ -43,8 +64,10 @@ def process_query(query: str) -> str:
 
 
 if __name__ == "__main__":
-    print("1) auto-traced LangGraph agent:")
-    out = agent.invoke({"messages": [HumanMessage("What's the weather in Bengaluru?")]})
+    print("1) auto-traced research agent (create_agent + web_search):")
+    out = agent.invoke(
+        {"messages": [HumanMessage("What are the most popular AI agent frameworks in 2026?")]}
+    )
     print("   ", out["messages"][-1].content)
 
     print("2) @traceable function:", process_query("hello workshop"))
@@ -53,7 +76,7 @@ if __name__ == "__main__":
     client = wrap_openai(openai.OpenAI())
     resp = client.chat.completions.create(
         model="gpt-4o-mini",
-        messages=[{"role": "user", "content": "Say hi to a Bengaluru engineering workshop in one sentence."}],
+        messages=[{"role": "user", "content": "In one sentence, describe what a research assistant agent does."}],
     )
     print("   ", resp.choices[0].message.content)
     print("\nOpen https://smith.langchain.com -> project 'agents-workshop' to see these traces.")

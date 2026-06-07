@@ -43,4 +43,5 @@ rm -rf fleet && unzip path/to/my-new-export.zip -d fleet/
 > `fleet-deepagents-export` **is** a real PyPI package (v0.0.1, `pip install fleet-deepagents-export`),
 > but the recommended path is cloning this template — it already depends on the package.
 > A Fleet export contains **no `deepagents.toml`**; that file belongs to a *deployable deep
-> agent* (see `../deepagents_email_agent/`), which is a different thing.
+> agent* (see the runnable deep-research agent in [`04-deepagents/`](../../../04-deepagents/), which
+> ships a `deepagents.toml`), which is a different thing.

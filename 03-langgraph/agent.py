@@ -1,16 +1,17 @@
 """LangGraph — graph-native agents (Workshop Segment 3).
 
-Three progressive views of the SAME ReAct loop:
+A research assistant (live web search via Tavily) shown three ways — the SAME
+ReAct loop, with LangGraph's signature step further: memory + you own the loop.
   A) hand-built StateGraph      — you own the nodes, edges, and state
-  B) create_react_agent         — the prebuilt version (3 lines)
+  B) create_agent               — the prebuilt version (3 lines)
   C) memory via a checkpointer  — same thread_id -> the agent remembers
 
 Run:
     python agent.py        # needs OPENAI_API_KEY
 
-Note: create_react_agent is deprecated in LangGraph 1.x in favour of
-`from langchain.agents import create_agent` (param `prompt` -> `system_prompt`).
-It still works and is shown here; switch when you're ready.
+Note: LangGraph's `create_react_agent` is deprecated in 1.x; the prebuilt
+ReAct agent now lives at `from langchain.agents import create_agent`
+(param `prompt` -> `system_prompt`). This file uses the current API.
 """
 
 from __future__ import annotations
@@ -21,49 +22,40 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+from langchain.agents import create_agent  # prebuilt ReAct agent (replaces langgraph.prebuilt.create_react_agent)
 from langchain_core.messages import HumanMessage
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
-from langgraph.prebuilt import ToolNode, create_react_agent
+from langgraph.prebuilt import ToolNode
+from tavily import TavilyClient
 
 OPENAI_MODEL = "gpt-4o-mini"
 
 
-@tool
-def get_weather(city: str) -> str:
-    """Get the current weather for a given city (mock)."""
-    table = {"bengaluru": "28C, light clouds", "london": "14C, drizzle"}
-    return table.get(city.lower(), f"Weather for {city}: 25C, clear (mock).")
+_tavily = TavilyClient()  # reads TAVILY_API_KEY from the environment (after load_dotenv())
 
 
 @tool
-def calculate(expression: str) -> str:
-    """Safely evaluate a basic arithmetic expression, e.g. '2 * (3 + 4)'."""
-    import ast
-    import operator as op
-
-    ops = {ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul,
-           ast.Div: op.truediv, ast.Pow: op.pow, ast.USub: op.neg}
-
-    def ev(node):
-        if isinstance(node, ast.Constant):
-            return node.value
-        if isinstance(node, ast.BinOp):
-            return ops[type(node.op)](ev(node.left), ev(node.right))
-        if isinstance(node, ast.UnaryOp):
-            return ops[type(node.op)](ev(node.operand))
-        raise ValueError("unsupported expression")
-
+def web_search(query: str) -> str:
+    """Search the web for current information about a query and return the top results."""
     try:
-        return str(ev(ast.parse(expression, mode="eval").body))
+        resp = _tavily.search(query, max_results=3, include_answer=True)
+        lines = []
+        if resp.get("answer"):
+            lines.append(resp["answer"])
+        for r in resp.get("results", []):
+            lines.append(f"- {r['title']}: {r['content'][:200].strip()} ({r['url']})")
+        return "\n".join(lines) if lines else "No results found."
     except Exception as e:
-        return f"error: {e}"
+        return f"(web search unavailable: {type(e).__name__})"
 
 
-TOOLS = [get_weather, calculate]
+# Batteries-included alternative: `from langchain_tavily import TavilySearch; TavilySearch(max_results=3)`.
+# We use the custom @tool web_search as the primary tool; append more tools here as needed.
+TOOLS = [web_search]
 llm = ChatOpenAI(model=OPENAI_MODEL, temperature=0)
 
 
@@ -96,27 +88,41 @@ def build_graph():
 def demo_stategraph():
     print("\n[A] hand-built StateGraph")
     graph = build_graph()
-    out = graph.invoke({"messages": [HumanMessage("What's the weather in Bengaluru?")]})
+    out = graph.invoke({"messages": [HumanMessage("What is the latest stable Python version?")]})
     print("   ", out["messages"][-1].content)
 
 
-# ---- B) create_react_agent: the same loop, prebuilt ----
+# ---- B) create_agent: the same loop, prebuilt ----
 def demo_prebuilt():
-    print("\n[B] create_react_agent (prebuilt — 3 lines)")
-    agent = create_react_agent(model=llm, tools=TOOLS, prompt="You are a helpful assistant.")
-    out = agent.invoke({"messages": [{"role": "user", "content": "Weather in London, then 5**3?"}]})
+    print("\n[B] create_agent (prebuilt — 3 lines)")
+    agent = create_agent(model=llm, tools=TOOLS, system_prompt="You are a research assistant. Use web_search for current facts and cite sources.")
+    out = agent.invoke({"messages": [{"role": "user", "content": "Who created the Rust programming language, and what is it used for?"}]})
     print("   ", out["messages"][-1].content)
 
 
 # ---- C) memory via a checkpointer (same thread_id -> remembers) ----
 def demo_memory():
     print("\n[C] memory across turns (InMemorySaver + thread_id)")
-    agent = create_react_agent(model=llm, tools=TOOLS, checkpointer=InMemorySaver())
+    agent = create_agent(model=llm, tools=TOOLS, checkpointer=InMemorySaver())
     cfg = {"configurable": {"thread_id": "alice"}}
-    r1 = agent.invoke({"messages": [{"role": "user", "content": "My name is Alice and I live in Bengaluru."}]}, cfg)
+    r1 = agent.invoke({"messages": [{"role": "user", "content": "My name is Alice and I'm researching LangGraph for my team."}]}, cfg)
     print("    turn 1:", r1["messages"][-1].content)
-    r2 = agent.invoke({"messages": [{"role": "user", "content": "What's the weather where I live?"}]}, cfg)
+    r2 = agent.invoke({"messages": [{"role": "user", "content": "Based on what I'm researching, what should I read next?"}]}, cfg)
     print("    turn 2:", r2["messages"][-1].content)
+
+
+# ---- Module-level graph for `langgraph dev` / LangGraph Studio (the interactive UI) ----
+# Exported so langgraph.json can serve it. No checkpointer here — the dev server and the
+# LangSmith deployment inject durable, thread-scoped persistence automatically.
+graph = create_agent(
+    model=llm,
+    tools=TOOLS,
+    system_prompt=(
+        "You are a research assistant. For anything needing current or factual "
+        "information, use the web_search tool, then answer concisely and cite the "
+        "source URLs you used."
+    ),
+)
 
 
 if __name__ == "__main__":

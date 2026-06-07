@@ -8,6 +8,11 @@ Sources: [trace-with-langgraph](https://docs.langchain.com/langsmith/trace-with-
 
 > All `docs.smith.langchain.com/...` URLs now **redirect** to `docs.langchain.com/langsmith/...`.
 
+The workshop's LangSmith segment traces and evaluates the shared **research agent**.
+`06-langsmith/`: `trace_demo.py` (auto-traced runs into project **`agents-workshop`**),
+`evaluate_demo.py` (dataset **`research-agent-evals`**), and `feedback_monitoring.py`
+(list runs + attach feedback).
+
 ## Tracing
 
 ```bash
@@ -38,11 +43,12 @@ Trace a raw OpenAI client: `from langsmith.wrappers import wrap_openai; client =
 from langsmith import Client
 ls_client = Client()
 
-dataset = ls_client.create_dataset(dataset_name="agent-workshop-evals")
+dataset = ls_client.create_dataset(dataset_name="research-agent-evals")
 ls_client.create_examples(                       # examples=[{"inputs":..,"outputs":..}], NOT parallel lists
     dataset_id=dataset.id,
     examples=[
-        {"inputs": {"question": "What is 12 * 12?"}, "outputs": {"answer": "144"}},
+        {"inputs": {"question": "Which company makes the LangGraph framework?"},
+         "outputs": {"answer": "LangChain"}},
     ],
 )
 
@@ -51,12 +57,12 @@ def keyword_match(inputs: dict, outputs: dict, reference_outputs: dict) -> dict:
     return {"key": "keyword_match",
             "score": 1 if reference_outputs["answer"].lower() in outputs["output"].lower() else 0}
 
-def target(inputs: dict) -> dict:                # the app under test: takes inputs dict, returns outputs dict
+def target(inputs: dict) -> dict:                # the app under test: the research agent answering inputs
     ...
 
 results = ls_client.evaluate(                    # target is positional-only; or `from langsmith import evaluate`
     target,
-    data="agent-workshop-evals",
+    data="research-agent-evals",
     evaluators=[keyword_match],
     max_concurrency=2,                           # default is 0 (serial) since SDK v0.2
     experiment_prefix="workshop-run-1",
@@ -83,6 +89,35 @@ Three things Agno persists (verbatim trio): **Sessions · User Memories · Knowl
 1. **Sessions** — conversation history for continuity (DB classes `SqliteDb`, `PostgresDb`; "SQLite for dev, Postgres for prod").
 2. **User Memories** — cross-session learned user facts ("Memory ≠ Session History"); managed by `MemoryManager`.
 3. **Knowledge** — RAG over documents.
+
+### How the workshop uses this — the research assistant + durable personalization
+
+`05-agno/` builds the same research assistant (model `gpt-4o-mini`, the shared
+`web_search` tool) and adds Agno's signature: **durable cross-session personalization**.
+Verified against the Agno 2.x docs via context7:
+
+```python
+from agno.agent import Agent
+from agno.db.sqlite import SqliteDb
+
+agent = Agent(
+    model=OpenAIChat(id="gpt-4o-mini"),
+    tools=[web_search],
+    db=SqliteDb(db_file="tmp/agno.db"),  # Sessions: history persisted to SQLite
+    enable_user_memories=True,           # User Memories: cross-session facts (MemoryManager)
+    add_history_to_context=True,         # feed prior turns back into context
+)
+```
+
+- `enable_user_memories=True` is the v2 way to turn on user memories on an `Agent`
+  with a `db` (confirmed in the Agno v2 migration docs). `update_memory_on_run=True`
+  is the newer alias that runs the `MemoryManager` after each response — either lets
+  the agent learn lasting facts about the user.
+- Because memories + session history live in `SqliteDb`, re-running in a NEW process
+  still recalls the user. Persona for the demo: **Alice** (her name + "short, bulleted
+  summaries" preference are remembered across runs).
+- Served via **AgentOS**: `AgentOS(agents=[agent]).get_app()` exposes the agent as a
+  FastAPI service (sessions, memory, a control plane) — see `05-agno/agent_os.py`.
 
 ## Honesty flags
 

@@ -3,10 +3,10 @@
 # Latest versions at authoring time are shown in comments for reference.
 
 # --- LangChain / LangGraph core ---
-langchain>=0.3               # meta pkg: langchain.agents.create_agent, langchain.tools (latest 1.x)
+langchain>=1                 # meta pkg: langchain.agents.create_agent, langchain.tools (1.x REQUIRED for create_agent)
 langchain-core>=0.3          # @tool, messages (latest 1.4.x)
 langgraph>=0.3               # StateGraph, checkpointers (latest 1.2.x)
-langgraph-prebuilt>=0.3      # create_react_agent / ToolNode (latest 1.1.x)
+langgraph-prebuilt>=0.3      # ToolNode (latest 1.1.x; also still re-exports the deprecated create_react_agent)
 langchain-openai>=0.3        # ChatOpenAI / init_chat_model OpenAI provider (latest 1.2.x)
 
 # --- Deep Agents (LangChain) ---
@@ -16,7 +16,7 @@ deepagents>=0.1              # create_deep_agent + harness (latest 0.6.x)
 langsmith>=0.2               # traceable, wrap_openai, Client.evaluate (latest 0.8.x)
 
 # --- Google ADK + Agents CLI ---
-google-adk>=0.1              # LlmAgent, SequentialAgent, Runner (latest 2.x — breaking release)
+google-adk>=2,<3             # LlmAgent, Workflow, Runner (2.x REQUIRED for Workflow; breaking vs 1.x)
 google-agents-cli>=0.1       # ADK lifecycle CLI + coding-agent skills (latest 0.3.x)
 google-genai>=0.1            # Gemini client used by ADK (latest 2.x)
 
@@ -25,8 +25,12 @@ google-genai>=0.1            # Gemini client used by ADK (latest 2.x)
 fleet-deepagents-export>=0.0.1   # load_agent_components, StaticSkillsLoader (PyPI latest 0.0.1)
 
 # --- LLM providers / utilities ---
-openai>=1.0                  # raw OpenAI client for the wrap_openai demo
-python-dotenv>=1.0           # load_dotenv() for .env handling
+openai>=1.0                  # raw OpenAI client for the wrap_openai demo (latest 2.x)
+python-dotenv>=1.0           # load_dotenv() — every agent.py reads the repo-root .env with it
+
+# --- Web search tool (Tavily — the real tool behind every demo's research agent) ---
+tavily-python>=0.7           # TavilyClient — plain-function tool for ADK + Agno (latest 0.7.x)
+langchain-tavily>=0.2        # TavilySearch — prebuilt tool for LangGraph/DeepAgents/LangSmith (latest 0.2.x)
 
 # --- Agno (05-agno: runnable Agent OS demo) ---
 agno>=1.0                    # Agent OS SDK (latest 2.x)
@@ -34,3 +38,8 @@ sqlalchemy>=2.0              # backs Agno's SqliteDb (session storage)
 
 # --- Notebook extra (optional: clean progress bars during evals) ---
 ipywidgets>=8.0
+
+# --- Interactive demo UIs + LangSmith deployment (see DEMO_RUNBOOK.md) ---
+langgraph-cli[inmem]>=0.4                 # `langgraph dev` (Studio) + `langgraph deploy`
+deepagents-cli>=0.0.1                     # `deepagents dev` / `deploy` (alt to langgraph dev)
+deployments-wrap-sdk[google-adk]>=0.0.1   # wrap an ADK Runner as a LangGraph graph (ADK -> LangSmith)

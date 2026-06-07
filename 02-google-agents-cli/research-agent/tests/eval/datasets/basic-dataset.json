@@ -8,10 +8,10 @@
       }
     },
     {
-      "eval_case_id": "weather_query",
+      "eval_case_id": "research_query",
       "prompt": {
         "role": "user",
-        "parts": [{"text": "What's the weather like in San Francisco?"}]
+        "parts": [{"text": "What are the most popular AI agent frameworks in 2026?"}]
       }
     }
   ]

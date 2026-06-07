@@ -10,19 +10,19 @@ Use these as the ground truth if connectivity is flaky during the session, or to
 
 | File | Covers | Key primary sources |
 |------|--------|---------------------|
-| [01-google-adk-and-agents-cli.md](01-google-adk-and-agents-cli.md) | Google ADK (`LlmAgent`, `SequentialAgent`, `Runner`) + `agents-cli` lifecycle | adk.dev · google.github.io/agents-cli · PyPI |
+| [01-google-adk-and-agents-cli.md](01-google-adk-and-agents-cli.md) | Google ADK (`LlmAgent`, `Workflow`, `Runner`) + `agents-cli` lifecycle | adk.dev · google.github.io/agents-cli · PyPI |
 | [02-deepagents.md](02-deepagents.md) | `create_deep_agent`, built-in tools, store-backed memory, comparison table | docs.langchain.com/oss/python/deepagents |
-| [03-deepagents-email-agent.md](03-deepagents-email-agent.md) | The real `email_agent` (verbatim) + deployable `deep_agent` layout | github.com/langchain-samples/deepagents-with-langsmith |
-| [04-langgraph.md](04-langgraph.md) | StateGraph internals, `create_react_agent` → `create_agent`, checkpointers | docs.langchain.com/oss/python/langgraph |
+| [03-deepagents-research-agent.md](03-deepagents-research-agent.md) | The deep-research agent (`deep_agent`): planning, subagents, virtual FS, long-term memory, middleware, skills, Context Hub | docs.langchain.com/oss/python/deepagents |
+| [04-langgraph.md](04-langgraph.md) | StateGraph internals, `create_agent` (prebuilt ReAct), checkpointers | docs.langchain.com/oss/python/langgraph |
 | [05-fleet-export-to-code.md](05-fleet-export-to-code.md) | Fleet "Export to code" workflow + template `agent.py` (verbatim) | docs.langchain.com/langsmith/fleet · github.com/langchain-ai/fleet-deepagents-export |
 | [06-langsmith-and-agno.md](06-langsmith-and-agno.md) | `@traceable`, `evaluate()`, datasets/feedback, Agno memory layers | docs.langchain.com/langsmith · docs.agno.com |
 
 ## Headline corrections baked into the notebook
 
 1. **`fleet-deepagents-export` is `0.0.1` on PyPI** — a `>=0.1` pin installs nothing. Use `>=0.0.1`.
-2. **`create_react_agent` is deprecated** in LangGraph 1.x → `langchain.agents.create_agent` (`prompt=` → `system_prompt=`). The old import still works.
+2. **Use `langchain.agents.create_agent`** as the prebuilt ReAct agent. The older `langgraph.prebuilt.create_react_agent` is deprecated in LangGraph 1.x (`prompt=` → `system_prompt=`); it still imports but warns.
 3. **Use `InMemorySaver`** (LangGraph 1.x), not `MemorySaver` (the v0 name).
-4. **The email sample's tool is `send_email`** (not `draft_email`), gated by `interrupt_on={"send_email": True}` for human-in-the-loop.
+4. **Deep Agents long-term memory** routes `/memories/` to a `StoreBackend` inside a `CompositeBackend`, paired with `memory=["/memories/preferences.md"]` + `store=` — the `MemoryMiddleware` injects that file into every prompt so a later session recalls it (context7-confirmed).
 5. **A Fleet export contains `AGENTS.md` + `config.json` + `tools.json`** (no `deepagents.toml`); a *deployable deep agent* is the one that uses `deepagents.toml` + `AGENTS.md`.
 6. **LangSmith evaluators take `(inputs, outputs, reference_outputs)`** and `create_examples(examples=[{"inputs":..,"outputs":..}])` (current SDK ≥ 0.2; the old `(run, example)` form still works).
 7. Several `langchain-ai.github.io/langgraph` and `docs.smith.langchain.com` URLs now **redirect to `docs.langchain.com`**.

@@ -68,7 +68,7 @@ async def graph(runtime):
 
 `load_agent_components` (async) and `StaticSkillsLoader` are imported `from fleet_deepagents_export import ...`; defined in `src/fleet_deepagents_export/builder.py` and `skills.py`.
 
-A full reference copy of the template (with `cli.py`, `Makefile`, `langgraph.json`, extension files) is in [`../examples/fleet_export_template/`](../examples/fleet_export_template/).
+A full reference copy of the template (with `cli.py`, `Makefile`, `langgraph.json`, extension files) is in [`../06-langsmith/deploy/fleet_export_template/`](../06-langsmith/deploy/fleet_export_template/).
 
 ## Honesty flags
 

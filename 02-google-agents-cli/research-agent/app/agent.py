@@ -13,13 +13,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import datetime
-from zoneinfo import ZoneInfo
-
 from google.adk.agents import Agent
 from google.adk.apps import App
 from google.adk.models import Gemini
 from google.genai import types
+from tavily import TavilyClient
 
 import os
 
@@ -31,38 +29,28 @@ os.environ["GOOGLE_GENAI_USE_VERTEXAI"] = "False"
 if os.getenv("GOOGLE_API_KEY") and not os.getenv("GEMINI_API_KEY"):
     os.environ["GEMINI_API_KEY"] = os.environ["GOOGLE_API_KEY"]
 
-
-def get_weather(query: str) -> str:
-    """Simulates a web search. Use it get information on weather.
-
-    Args:
-        query: A string containing the location to get weather information for.
-
-    Returns:
-        A string with the simulated weather information for the queried location.
-    """
-    if "sf" in query.lower() or "san francisco" in query.lower():
-        return "It's 60 degrees and foggy."
-    return "It's 90 degrees and sunny."
+_tavily = TavilyClient()  # reads TAVILY_API_KEY from the environment
 
 
-def get_current_time(query: str) -> str:
-    """Simulates getting the current time for a city.
+def web_search(query: str) -> str:
+    """Search the web for current information and return the top results.
 
     Args:
-        city: The name of the city to get the current time for.
+        query: A natural-language search query.
 
     Returns:
-        A string with the current time information.
+        A synthesized answer followed by the top source snippets.
     """
-    if "sf" in query.lower() or "san francisco" in query.lower():
-        tz_identifier = "America/Los_Angeles"
-    else:
-        return f"Sorry, I don't have timezone information for query: {query}."
-
-    tz = ZoneInfo(tz_identifier)
-    now = datetime.datetime.now(tz)
-    return f"The current time for query {query} is {now.strftime('%Y-%m-%d %H:%M:%S %Z%z')}"
+    try:
+        resp = _tavily.search(query, max_results=3, include_answer=True)
+        lines = []
+        if resp.get("answer"):
+            lines.append(resp["answer"])
+        for r in resp.get("results", []):
+            lines.append(f"- {r['title']}: {r['content'][:200].strip()} ({r['url']})")
+        return "\n".join(lines) if lines else "No results found."
+    except Exception as e:
+        return f"(web search unavailable: {type(e).__name__})"
 
 
 root_agent = Agent(
@@ -71,8 +59,12 @@ root_agent = Agent(
         model="gemini-flash-latest",
         retry_options=types.HttpRetryOptions(attempts=3),
     ),
-    instruction="You are a helpful AI assistant designed to provide accurate and useful information.",
-    tools=[get_weather, get_current_time],
+    instruction=(
+        "You are a research assistant. For any question that needs current or "
+        "factual information, call the web_search tool, then answer concisely and "
+        "cite the sources you used."
+    ),
+    tools=[web_search],
 )
 
 app = App(

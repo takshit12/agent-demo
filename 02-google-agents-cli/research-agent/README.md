@@ -1,7 +1,12 @@
 # research-agent
 
-Simple ReAct agent
-Agent generated with `agents-cli` version `0.3.0`
+A research assistant powered by live web search (Tavily) — the shared workshop use case,
+scaffolded by `agents-cli`. `app/agent.py` is an ADK `Agent` + `App` on `Gemini(...)` whose one
+tool is `web_search`. (Patched to run on an AI Studio `GOOGLE_API_KEY`; needs `TAVILY_API_KEY` too.)
+Agent generated with `agents-cli` version `0.3.0`.
+
+**Smoke test:** `adk web .` (or `agents-cli playground`) → ask *"What are the most popular AI agent
+frameworks in 2026?"*
 
 ## Project Structure
 

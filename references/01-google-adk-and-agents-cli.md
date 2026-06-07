@@ -22,22 +22,24 @@ It is **not** a coding agent — `setup` installs **7 skills** into your coding 
 
 ```bash
 uvx google-agents-cli setup                                   # install CLI + skills
-agents-cli create caveman-agent --prototype --yes             # scaffold
-cd caveman-agent && agents-cli install                        # install deps
-agents-cli run "Please help me understand the deployment options"   # smoke test
+agents-cli create research-agent --prototype --yes            # scaffold
+cd research-agent && agents-cli install                       # install deps
+agents-cli run "Research the latest on AI agent frameworks"   # smoke test
 agents-cli eval generate                                      # create eval dataset
 agents-cli eval grade                                         # grade
 agents-cli scaffold enhance --deployment-target cloud_run     # add deploy scaffolding
 agents-cli deploy                                             # deploy
 ```
 
-The **"caveman compressor"** quickstart is genuine (e.g. `"I would like to deploy the application to production"` → `"Me deploy. Production. Now."`). The workshop uses a research/news agent with the same flow.
+The CLI's own quickstart uses a throwaway sample agent; the workshop swaps in the
+shared **research assistant** (an `LlmAgent` + a real Tavily `web_search` tool) and
+drives the same scaffold → install → run → eval → deploy flow with natural language.
 
 ## ADK Python API
 
 ```python
+from google.adk import Workflow                   # ADK 2.x graph engine (replaces SequentialAgent)
 from google.adk.agents import LlmAgent            # `Agent` is an alias, used interchangeably
-from google.adk.agents.sequential_agent import SequentialAgent
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
@@ -45,14 +47,31 @@ from google.genai import types
 
 - **`LlmAgent`** params: `model` (req), `name` (req), `description`, `instruction`, `tools`, `output_key`, `input_schema`, `output_schema`, `planner`, `code_executor`, … Model strings seen: `"gemini-flash-latest"`, `"gemini-2.5-flash"`.
 - **Custom tool = a plain typed, docstring-ed function.** Docs: *"When you assign a function to an agent's `tools` list, the framework automatically wraps it as a `FunctionTool`."* No decorator needed.
-- **`SequentialAgent(name=, sub_agents=[...], description=)`** — runs sub-agents in order. (`ParallelAgent` / `LoopAgent` exist too.)
+- **`Workflow(name=, description=, edges=[("START", a, b)])`** — ADK 2.x's graph execution engine; a 3+ element edge tuple `("START", a, b)` wires an unconditional sequential chain (START → a → b), replacing the older 1.x `SequentialAgent`. (`ParallelAgent` / `LoopAgent` exist too.)
 - **Run loop:** build a `Runner(agent=, app_name=, session_service=)`, `await session_service.create_session(...)`, iterate `runner.run_async(user_id=, session_id=, new_message=content)`, keep events where `event.is_final_response()`.
 
-A full runnable copy is in [`../examples/adk_news_agent/agent.py`](../examples/adk_news_agent/agent.py).
+## How the workshop uses this — the research assistant
+
+The shared use case: a research assistant built as an `LlmAgent` (model
+`gemini-flash-latest`) with a single custom tool — a real Tavily `web_search`
+function. ADK's signature, one step further: beyond the single tool-calling agent,
+the demo also wires a **`research_pipeline` `Workflow`** (a `researcher` agent →
+a `summarizer` agent) using a 3-element edge tuple `("START", researcher, summarizer)`
+to run them as an unconditional sequential chain. Same web-search tool, now
+orchestrated by ADK's graph engine.
+
+The scaffolded-project version (`02-google-agents-cli`) is the same research agent
+expressed as an `App` + `root_agent` produced by the `agents-cli` scaffold.
+
+The ADK research agent also ships **deployed**: `deploy/adk-on-langsmith/agent.py`
+wraps the ADK `Runner` (via third-party `saf_sdk.adk.wrap` + `LangsmithSessionService`)
+into a LangGraph graph (id **`adk_research_agent`**) servable by `langgraph dev` /
+`langgraph deploy`.
 
 ## Honesty flags
 
 - **ADK 2.0 is a breaking release.** Pin a version (`google-adk>=2,<3`) and test imports live. A graph-based `Workflow(edges=...)` API also exists in 2.x alongside the 1.x workflow agents.
 - **`InMemoryRunner`** (a name some tutorials use) was **not** confirmed on the pages checked — the docs use `Runner` + `InMemorySessionService`.
 - Exact import paths for `ParallelAgent` / `LoopAgent` were referenced but not quoted verbatim — verify before teaching them.
-- `langchain-samples/adk-deployment-demo` exists but uses third-party `saf_sdk.adk` (`LangsmithSessionService`, `wrap`) — **not** core ADK.
+- The deploy path (`deploy/adk-on-langsmith/`, graph id `adk_research_agent`) uses
+  third-party `saf_sdk.adk` (`LangsmithSessionService`, `wrap`) — **not** core ADK.
