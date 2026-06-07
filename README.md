@@ -27,9 +27,8 @@ API notes per framework · [`diagrams/`](diagrams/) — the visual deep-dive · 
 ## Setup (fresh clone — follow exactly)
 
 ```bash
-# 1. Clone
-git clone <this-repo-url> agent-demo
-cd agent-demo
+# 1. Clone, and cd IN (it clones into ./agent-demo/ — every next command runs from there)
+git clone https://github.com/takshit12/agent-demo.git && cd agent-demo
 
 # 2. Secrets — copy the template and fill in the FOUR required keys
 cp .env.example .env
